@@ -252,6 +252,9 @@ html, body {
 .pr-rep   { background:linear-gradient(135deg,#56ccf2,#2f80ed); color:white; }
 .pr-vol   { background:linear-gradient(135deg,#6fcf97,#219653); color:white; }
 .pr-set   { background:linear-gradient(135deg,#bb6bd9,#9b51e0); color:white; }
+.pr-weight { background:linear-gradient(135deg,#f5a623,#f76b1c); color:white; }
+.pr-setvol { background:linear-gradient(135deg,#56ccf2,#2f80ed); color:white; }
+.pr-total  { background:linear-gradient(135deg,#6fcf97,#219653); color:white; }
 @keyframes prPop {
   0%   { transform:scale(0); opacity:0; }
   70%  { transform:scale(1.15); opacity:1; }
@@ -1994,7 +1997,7 @@ function pauseToggleSet(iso, ei, si) {
     let newPRs = [];
     if (parseFloat(s.kg) > 0 && parseInt(s.reps) > 0) newPRs = checkPRs(ex.name, s.kg, s.reps, ex.sets);
     startTimer(as.timerAcc || 120, ex.name, null);
-    if (newPRs.length) showToast('🏆 Ny PR på ' + ex.name);
+    if (visiblePRs(newPRs).length) showToast('🏆 Ny PR på ' + ex.name + ': ' + prLabel(newPRs));
   }
   renderToday();
 }
@@ -3228,7 +3231,7 @@ function toggleSet(ei, si) {
     kgInput.classList.add('completed-input');
     repsInput.classList.add('completed-input');
     kgInput.value = s.kg; repsInput.value = s.reps;
-    if (newPRs.length) showPRBadges(ei, si, newPRs);
+    if (visiblePRs(newPRs).length) { showPRBadges(ei, si, newPRs); showToast('🏆 Ny PR på ' + ex.name + ': ' + prLabel(newPRs)); }
   } else {
     row.classList.remove('completed');
     chk.classList.remove('done'); chk.textContent = '○';
@@ -6463,6 +6466,39 @@ function epley(kg, reps) {
   return kg * (1 + reps / 30);
 }
 
+// Finder den log-nøgle (dayN), hvis øvelse har præcis dette sæt-array.
+function findLogKeyForSets(allSets) {
+  const logs = aState().logs || {};
+  for (const k of Object.keys(logs)) {
+    const exs = (logs[k] && logs[k].exercises) || [];
+    for (const e of exs) if (e && e.sets === allSets) return k;
+  }
+  return null;
+}
+
+// Udfylder manglende PR-felter ud fra eksisterende data (rep-PR'er + tidligere pas),
+// så en ny PR-type ikke fejlagtigt udløses af gammel historik.
+function backfillPR(exName, pr, allSets) {
+  let w = pr.weightPR || 0, v = pr.setVolPR || 0;
+  Object.keys(pr.repPR || {}).forEach(k => {
+    const kg = parseFloat(k), r = pr.repPR[k];
+    if (kg > w) w = kg;
+    if (kg * r > v) v = kg * r;
+  });
+  const logs = aState().logs || {};
+  Object.keys(logs).forEach(k => {
+    const ex = ((logs[k] && logs[k].exercises) || []).find(e => e && e.name === exName);
+    if (!ex || ex.sets === allSets) return;
+    let any = false;
+    (ex.sets || []).forEach(x => {
+      const kg = parseFloat(x.kg), r = parseInt(x.reps);
+      if (x.done && kg > 0 && r > 0) { any = true; if (kg > w) w = kg; if (kg * r > v) v = kg * r; }
+    });
+    if (any) pr.keys[k] = 1;
+  });
+  pr.weightPR = w; pr.setVolPR = v;
+}
+
 // Check a completed set against PRs, return array of new PR types
 function checkPRs(exName, kg, reps, allSets) {
   const pr = getExPR(exName);
@@ -6471,7 +6507,30 @@ function checkPRs(exName, kg, reps, allSets) {
   const repsNum = parseInt(reps);
   if (!kgNum || !repsNum || kgNum <= 0 || repsNum <= 0) return newPRs;
 
-  // 1RM PR
+  // ── De tre synlige PR-typer (gælder alle øvelser, også accessories) ──
+  //  weight : højeste vægt løftet i et gennemført sæt
+  //  setvol : højeste volumen (kg × reps) i ét sæt
+  //  total  : højeste samlede volumen på øvelsen i ét pas
+  // En PR vises kun, hvis øvelsen har tidligere historik (første gang er blot udgangspunktet).
+  const doneNow = allSets.filter(s => s.done && parseFloat(s.kg) > 0 && parseInt(s.reps) > 0);
+  const curKey = findLogKeyForSets(allSets);
+  const legacy = !pr.keys;
+  if (!pr.keys) pr.keys = {};
+  if (pr.weightPR === undefined || pr.setVolPR === undefined || legacy) backfillPR(exName, pr, allSets);
+  const prevTotal = pr.volPR || 0;
+  const hasPrior = Object.keys(pr.keys).some(k => k !== curKey) || (legacy && prevTotal > 0);
+  if (curKey) pr.keys[curKey] = 1;
+  const setVol = kgNum * repsNum;
+  if (hasPrior) {
+    if (kgNum > (pr.weightPR || 0) && doneNow.filter(x => parseFloat(x.kg) >= kgNum).length <= 1) newPRs.push('weight');
+    if (setVol > (pr.setVolPR || 0) && doneNow.filter(x => parseFloat(x.kg) * parseInt(x.reps) >= setVol).length <= 1) newPRs.push('setvol');
+    const totNow = doneNow.reduce((a, x) => a + parseFloat(x.kg) * parseInt(x.reps), 0);
+    if (totNow > prevTotal) newPRs.push('total');
+  }
+  if (kgNum > (pr.weightPR || 0)) pr.weightPR = kgNum;
+  if (setVol > (pr.setVolPR || 0)) pr.setVolPR = setVol;
+
+  // 1RM PR (bruges internt til automatisk opdatering af 1RM, vises ikke som badge)
   const estimated = epley(kgNum, repsNum);
   if (estimated > (pr.e1rm || 0)) {
     pr.e1rm = estimated;
@@ -6506,16 +6565,19 @@ function checkPRs(exName, kg, reps, allSets) {
 
 function prBadgeHtml(types) {
   const map = {
-    '1rm': ['pr-1rm', '🏆 1RM'],
-    'rep': ['pr-rep', '🔁 REP'],
-    'vol': ['pr-vol', '📦 VOL'],
-    'set': ['pr-set', '🔢 SÆT'],
+    'weight': ['pr-weight', '🏋️ VÆGT'],
+    'setvol': ['pr-setvol', '🎯 VOLUMEN'],
+    'total': ['pr-total', '📦 TOTAL'],
   };
-  return types.map(t => `<span class="pr-badge ${map[t][0]}">${map[t][1]}</span>`).join('');
+  return types.filter(t => map[t]).map(t => `<span class="pr-badge ${map[t][0]}">${map[t][1]}</span>`).join('');
 }
 
 // Show PR badges on a set row after completion
+function visiblePRs(types) { return (types || []).filter(t => t === 'weight' || t === 'setvol' || t === 'total'); }
+function prLabel(types) { const m = { weight: 'Vægt', setvol: 'Volumen', total: 'Total' }; return visiblePRs(types).map(t => m[t]).join(', '); }
+
 function showPRBadges(ei, si, prTypes) {
+  prTypes = visiblePRs(prTypes);
   if (!prTypes.length) return;
   const row = document.getElementById(`setrow_${ei}_${si}`);
   if (!row) return;
