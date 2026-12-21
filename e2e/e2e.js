@@ -132,6 +132,7 @@ function ok(c, msg) { if (!c) throw new Error(msg || 'forventede sand'); }
     const p = await newPage(); await open(p, 'sbd/index.html');
     await startSession(p); await p.click('#chk_0_0'); await p.waitForTimeout(400);
     ok(await p.locator('#timer-overlay.open').count() === 1, 'overlay åbnede ikke');
+    const mid = await p.innerText('#timer-lift-name'); ok(/næste (sæt|øvelse)/i.test(mid) && /kg ×/.test(mid), 'midten viser ikke næste sæt/øvelse: ' + mid);
     const t1 = await p.innerText('#timer-display'); await p.waitForTimeout(2300); const t2 = await p.innerText('#timer-display');
     ok(t1 !== t2, 'nedtælling stod stille: ' + t1 + '→' + t2);
     await p.click('.timer-add'); await p.waitForTimeout(300); const t3 = await p.innerText('#timer-display');
