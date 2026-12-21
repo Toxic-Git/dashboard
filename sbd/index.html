@@ -6640,7 +6640,24 @@ let timerLiftName = '';
 
 let timerNextSetInfo = null;
 
+// Skærmen holdes tændt, mens pausetimeren kører (ellers slukker telefonen midt i pausen og du ser ikke nedtællingen).
+// Låsen slipper automatisk når fanen skjules, så den tages igen når siden vises og timeren stadig kører.
+let wakeLockSentinel = null;
+async function holdScreen() {
+  try {
+    if (!('wakeLock' in navigator) || wakeLockSentinel) return;
+    wakeLockSentinel = await navigator.wakeLock.request('screen');
+    wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+  } catch (e) { wakeLockSentinel = null; /* ikke understøttet / afvist (fx lav batteri) — timeren virker uændret */ }
+}
+function releaseScreen() {
+  try { if (wakeLockSentinel) wakeLockSentinel.release(); } catch (e) {}
+  wakeLockSentinel = null;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && timerEndAt && timerEndAt > Date.now()) holdScreen(); });
+
 function startTimer(duration, liftName, nextSetInfo) {
+  holdScreen();
   if (timerInterval) clearInterval(timerInterval);
   timerTotal = duration;
   timerEndAt = Date.now() + duration * 1000;
@@ -6754,6 +6771,7 @@ function tickTimer() {
     clearInterval(timerInterval);
     timerInterval = null;
     timerEndAt = null;
+    releaseScreen();
     persistTimer();
     cancelTimerNotifications();
     // Vibrate if supported
@@ -6793,6 +6811,7 @@ function skipTimer() {
   if (timerInterval) clearInterval(timerInterval);
   timerInterval = null;
   timerEndAt = null;
+  releaseScreen();
   persistTimer();
   cancelTimerNotifications();
   document.getElementById('timer-overlay').classList.remove('open');

@@ -5,3 +5,7 @@ compatibility_date = "2026-07-09"
 kv_namespaces = [
   { binding = "TRAINING_KV", id = "9926c1f35de548c8931cbd5ef3324a1c" }
 ]
+
+# Morgenbesked kl. 7 dansk tid (Web Push): 05:00 og 06:00 UTC — kun den kørsel der rammer kl. 7 lokalt tid sender (vinter/sommertid)
+[triggers]
+crons = ["0 5,6 * * *"]

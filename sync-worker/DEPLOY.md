@@ -72,3 +72,14 @@ Sæt hemmeligheden `SYNC_TOKEN` (`wrangler secret put SYNC_TOKEN`, eller Cloudfl
 ## Eksisterende opsætning / opgradering til v2
 
 v2 virker med både binding `TRAINING_KV` (nøgler som de er) og den ældre binding `KV` (nøgler gemt som `kv:<nøgle>`), så eksisterende data findes uændret. Opgradering = deploy `worker.js`; gamle deployments kan rulles tilbage i Cloudflare. Se `docs/V3-SYNC.md`.
+
+## Morgenbesked kl. 7 (Web Push)
+
+Dashboardet kan sende "SBD + løb i dag" kl. 7 dansk tid, også når appen er lukket.
+
+1. Deploy den nye `worker.js` (har `/push/key`, `/push/subscribe`, `/push/today` og en `scheduled`-handler).
+2. Cloudflare → Worker → Settings → Triggers → Cron Triggers → Add: `0 5,6 * * *` (med `wrangler deploy` kommer den fra `wrangler.toml`). Kun kørslen der rammer kl. 7 dansk tid sender, så det passer både sommer og vinter.
+3. Tjek `https://<din-worker>/push/key` → `{"key":"…"}`. Nøglen (VAPID) genereres første gang og gemmes i KV; der er ingen hemmeligheder at sætte op.
+4. Dashboard → Indstillinger → "Aktivér påmindelser" (på hver telefon). Teksten skifter til "også når appen er lukket", når abonnementet er oprettet. Kræver sync-token i appen.
+
+Teksten bygges af dagsplan-resuméet (`widget_summary`), som dashboardet opdaterer, når det åbnes. Er resuméet ældre end 14 dage, står der en standardtekst. Dødt abonnement (afinstalleret app) fjernes automatisk.

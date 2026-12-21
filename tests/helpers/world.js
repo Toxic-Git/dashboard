@@ -15,7 +15,7 @@ function mem(init) {
   o.removeItem = k => { delete m[k]; };
   return o;
 }
-class KV { constructor() { this.m = {}; } async get(k) { return k in this.m ? this.m[k] : null; } async put(k, v) { this.m[k] = v; } }
+class KV { constructor() { this.m = {}; } async get(k) { return k in this.m ? this.m[k] : null; } async put(k, v) { this.m[k] = v; } async delete(k) { delete this.m[k]; } async list(o) { const p = (o && o.prefix) || ''; return { keys: Object.keys(this.m).filter(k => k.startsWith(p)).map(name => ({ name })) }; } }
 
 function world(opts) {
   opts = opts || {};

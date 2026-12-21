@@ -1387,15 +1387,36 @@ function getNotificationPermission(){
 function notificationButtonHtml(){
   const perm=getNotificationPermission();
   if(perm==='unsupported') return '';
-  if(perm==='granted') return `<div class="deferred-note" style="margin-top:4px;">🔔 Påmindelser er slået til — du får besked om dagens træning kl. 7. Kræver at dashboardet er åbent (fx installeret som app) — browsere kan ikke vække en helt lukket side.</div>`;
+  if(perm==='granted') return `<div class="deferred-note" style="margin-top:4px;">🔔 Påmindelser er slået til — `+(localStorage.getItem('push_active')==='1'?'du får besked om dagens træning kl. 7, også når appen er lukket.':'du får besked om dagens træning kl. 7. Lukket-app-beskeder er ikke sat op endnu (kræver opdateret Worker og synk) — indtil da kræver det, at dashboardet er åbent.')+`</div>`;
   if(perm==='denied') return `<div class="deferred-note" style="margin-top:4px;">Påmindelser er blokeret i browseren — slå dem til i browserens indstillinger for denne side.</div>`;
   return `<button class="day-picker-btn" style="width:100%;margin-top:4px;" onclick="requestNotificationPermission()">Aktivér påmindelser</button>`;
 }
 async function requestNotificationPermission(){
   if(!('Notification' in window)) return;
   const perm=await Notification.requestPermission();
-  if(perm==='granted') checkDailyReminder();
+  if(perm==='granted'){ checkDailyReminder(); await ensurePushSubscription(true); }
   render();
+}
+// Web Push (kl. 7, også når siden er lukket): abonnér i browseren og meld adressen til Workeren (kræver sync-token).
+// Workeren sender et tomt "vågn op"; sw.js henter teksten. Fornyes højst 1 gang i døgnet og når profilen skifter.
+function urlB64ToBytes(b){ const p=(b+'='.repeat((4-b.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'), r=atob(p); return Uint8Array.from(r,c=>c.charCodeAt(0)); }
+async function ensurePushSubscription(force){
+  if(getNotificationPermission()!=='granted'||!('PushManager' in window)||!('serviceWorker' in navigator)||!syncEnabled()) return;
+  const prof=(localStorage.getItem('dash_profile')||'oliver')==='ellen'?'partner':'main';
+  if(!force&&Date.now()-(+localStorage.getItem('push_reg_at')||0)<864e5&&localStorage.getItem('push_reg_prof')===prof) return;
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub){
+      const k=await (await fetch(SYNC_BASE_URL+'/push/key',{cache:'no-store'})).json();
+      if(!k||!k.key) throw new Error('Worker mangler push');
+      sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToBytes(k.key)});
+    }
+    const h={'Content-Type':'application/json'}, t=localStorage.getItem('sync_token'); if(t) h.Authorization='Bearer '+t;
+    const res=await fetch(SYNC_BASE_URL+'/push/subscribe',{method:'PUT',headers:h,body:JSON.stringify({endpoint:sub.endpoint,profile:prof})});
+    if(res.ok){ localStorage.setItem('push_reg_at',String(Date.now())); localStorage.setItem('push_reg_prof',prof); localStorage.setItem('push_active','1'); }
+    else localStorage.removeItem('push_active');
+  }catch(e){ console.log('Push-abonnement kunne ikke oprettes:', e); localStorage.removeItem('push_active'); }
 }
 // Morgen-påmindelse om DAGENS træning, drevet fra siden (ikke en langtids-
 // timer i service workeren — browsere dræber den efter få minutter, så den
@@ -1420,6 +1441,7 @@ function buildDayReminder(dateStr, personKey){
 
 function checkDailyReminder(){
   if(getNotificationPermission()!=='granted') return;
+  if(localStorage.getItem('push_active')==='1') return; // Workeren sender kl. 7 — undgå dobbelt besked
   if(!('serviceWorker' in navigator)) return;
   const now=new Date();
   if(now.getHours()<7) return;
@@ -1434,7 +1456,7 @@ function checkDailyReminder(){
 }
 
 function startReminderLoop(){
-  checkDailyReminder();
+  ensurePushSubscription().then(checkDailyReminder, checkDailyReminder);
   setInterval(checkDailyReminder, 60000);
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checkDailyReminder(); });
 }
@@ -2296,6 +2318,7 @@ function render(){
   renderPR(sRaw, lRaw);
   renderInsights(sRaw, lRaw);
   renderSettings();
+  scheduleWidgetPush();
 }
 
 function setProfile(name){
@@ -2343,6 +2366,43 @@ function refreshLobPlanIfNeeded(){
     document.body.appendChild(f);
   }catch(e){ console.log('Løbeforslag kunne ikke opdateres:', e); }
 }
+
+// ── Telefon-widget: lille dagsplan-resumé (14 dage, begge profiler) ──────────
+// Widgetten på telefonen kan ikke holde et token, så dashboardet sender kun datoer + pas-navne til Workerens
+// offentlige GET /widget (se sync-worker/worker.js). Samme plan som "I dag"/ugeskemaet (hybBuild) — ingen vægte, logs eller kropsdata.
+var _wsTimer=null;
+function widgetSummaryFor(personKey){
+  const p=PROFILES[personKey];
+  const sbdWho=p.primary[0]==='sbd'?p.primary[1]:p.secondary[1], lobWho=p.primary[0]==='lob'?p.primary[1]:p.secondary[1];
+  const today=localISO(new Date()), last=TP.addDays(today,13);
+  return hybBuild(personKey,readSbdRaw(sbdWho),readLobRaw(lobWho)).filter(d=>d.date>=today&&d.date<=last).map(d=>({
+    d:d.date,
+    i:d.items.map(x=>{
+      const o={k:x.kind,s:x.status,l:String(x.label||'').slice(0,40)};
+      if(x.optional) o.o=1;
+      if(x.pause) o.p=1;
+      if(x.kind==='run'&&x.kindLabel) o.kl=String(x.kindLabel).slice(0,30);
+      if(x.kind==='run'&&x.desc) o.t=String(x.desc).slice(0,60);
+      return o;
+    })
+  }));
+}
+async function pushWidgetSummary(){
+  if(!syncEnabled()) return;
+  if(Date.now()-(+localStorage.getItem('widget_summary_fail')||0)<600000) return; // Worker ikke opdateret endnu → prøv igen om 10 min
+  let profiles;
+  try{ profiles={ main:widgetSummaryFor('oliver'), partner:widgetSummaryFor('ellen') }; }
+  catch(e){ console.log('Widget-resumé kunne ikke bygges:', e); return; }
+  const sig=TP.hash(TP.canon(profiles));
+  if(localStorage.getItem('widget_summary_sig')===sig) return;
+  try{
+    const h={'Content-Type':'application/json'}, t=localStorage.getItem('sync_token'); if(t) h.Authorization='Bearer '+t;
+    const res=await fetch(SYNC_BASE_URL+'/kv/widget_summary',{method:'PUT',cache:'no-store',headers:h,body:JSON.stringify({value:{v:1,generatedAt:Date.now(),profiles}})});
+    if(res.ok){ localStorage.setItem('widget_summary_sig',sig); localStorage.removeItem('widget_summary_fail'); }
+    else localStorage.setItem('widget_summary_fail',String(Date.now()));
+  }catch(e){ console.log('Widget-resumé kunne ikke sendes:', e); }
+}
+function scheduleWidgetPush(){ clearTimeout(_wsTimer); _wsTimer=setTimeout(pushWidgetSummary,4000); }
 
 async function boot(){
   registerSW();
