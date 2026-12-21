@@ -483,6 +483,7 @@ function ok(c, msg) { if (!c) throw new Error(msg || 'forventede sand'); }
     eq(await p.locator('#kg_0_0').count() + await p.locator('text=START TRÆNING').count(), 0, 'normal programdag må ikke vises i en pause');
     await p.fill('#pkg_0_0', '20'); await p.dispatchEvent('#pkg_0_0', 'change'); await p.fill('#preps_0_0', '10'); await p.dispatchEvent('#preps_0_0', 'change');
     await p.click('#pchk_0_0'); await p.waitForTimeout(300);
+    const midP = await p.innerText('#timer-lift-name'); ok(/næste (sæt|øvelse)/i.test(midP) && /kg ×/.test(midP), 'pausetimerens midte viser ikke næste sæt: ' + midP);
     await p.evaluate(() => { const o = document.getElementById('timer-overlay'); if (o) o.classList.remove('open'); });
     await p.click('text=Afslut pausedag'); await p.waitForTimeout(300);
     let st = await ls(p, 'sbd_state'); const log = st.pauseLogs[iso];

@@ -1996,7 +1996,7 @@ function pauseToggleSet(iso, ei, si) {
   if (s.done) {
     let newPRs = [];
     if (parseFloat(s.kg) > 0 && parseInt(s.reps) > 0) newPRs = checkPRs(ex.name, s.kg, s.reps, ex.sets);
-    startTimer(as.timerAcc || 120, ex.name, null);
+    startTimer(as.timerAcc || 120, ex.name, getNextSetInfo(log.exercises, log, ei, si));
     if (visiblePRs(newPRs).length) showToast('🏆 Ny PR på ' + ex.name + ': ' + prLabel(newPRs));
   }
   renderToday();
