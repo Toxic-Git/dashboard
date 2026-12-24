@@ -299,6 +299,8 @@
     if (last && diffDays(last, today) < 14) return { kind: 'wait', text: 'Du ændrede for nylig. Vent 2 uger, så vi kan se effekten.' };
     if (t.ratePct < -1.25) return { kind: 'fast', delta: 150, text: 'Du taber hurtigere end 1,25 % pr. uge (' + fmt(Math.abs(t.rateKg)) + ' kg). Det koster muskler. Spis ca. 150 kcal mere om dagen.' };
     if (t.ratePct > -0.25) {
+      var ci = state.checkins.length ? state.checkins[state.checkins.length - 1] : null; // seneste ugetjek (højst 14 dage gammelt) med proteindage
+      if (ci && ci.proteinDays !== null && ci.proteinDays !== undefined && ci.proteinDays <= 3 && diffDays(ci.date, today) <= 14) return { kind: 'slow', delta: 0, text: 'Vægten står næsten stille, og du ramte kun proteinmålet ' + ci.proteinDays + ' af 7 dage. Start dér: ram proteinmålet de fleste dage i 2 uger, før du skærer i kalorierne.' };
       if ((state.kcalAdj || 0) <= -300) return { kind: 'slow', delta: 0, text: 'Vægten står stille, og du har allerede sænket kalorierne to gange. Øg i stedet skridtene med ca. 1.000 om dagen og tjek, at du måler maden ærligt.' };
       return { kind: 'slow', delta: -150, text: 'Du taber under 0,25 % pr. uge. Spis ca. 150 kcal mindre om dagen, eller gå ca. 1.000 skridt mere, og vurder igen om 2 uger.' };
     }
@@ -318,7 +320,7 @@
   }
   function addCheckin(state, c, today) {
     var s = clone(state);
-    s.checkins.push({ date: today, energy: clamp(parseInt(c.energy, 10) || 3, 1, 5), joints: clamp(parseInt(c.joints, 10) || 0, 0, 2), stepDays: clamp(parseInt(c.stepDays, 10) || 0, 0, 7), note: String(c.note || '').slice(0, 400) });
+    s.checkins.push({ date: today, energy: clamp(parseInt(c.energy, 10) || 3, 1, 5), joints: clamp(parseInt(c.joints, 10) || 0, 0, 2), stepDays: clamp(parseInt(c.stepDays, 10) || 0, 0, 7), proteinDays: isNaN(parseInt(c.proteinDays, 10)) ? null : clamp(parseInt(c.proteinDays, 10), 0, 7), note: String(c.note || '').slice(0, 400) });
     return s;
   }
   function addCardio(state, min, today) { var m = num(min); if (!m || m < 5 || m > 300) return null; var s = clone(state); s.cardio.push({ date: today, min: Math.round(m) }); return s; }

@@ -310,6 +310,7 @@ function renderBody() {
     '<label>Energi (1 lav – 5 høj)</label><select id="ci-e">' + [1, 2, 3, 4, 5].map(function (n) { return '<option value="' + n + '"' + (n === 3 ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select>' +
     '<label>Led og ryg</label><select id="ci-j"><option value="0">Ingen gener</option><option value="1">Lidt ømme</option><option value="2">Smerter</option></select>' +
     '<label>Hvor mange dage nåede du skridtmålet? (0-7)</label><input id="ci-s" type="number" inputmode="numeric" min="0" max="7" value="3">' +
+    '<label>Hvor mange dage ramte du proteinmålet? (0-7)</label><input id="ci-p" type="number" inputmode="numeric" min="0" max="7" value="3">' +
     '<label>Noter (hvad gik skidt? hvad var svært?)</label><textarea id="ci-n" rows="2"></textarea><button class="btn block" onclick="saveCheckin()">Gem ugetjek</button></div>';
   h += '<div class="card"><h2>Vejninger</h2><ul class="plain">' + S.weights.slice().reverse().slice(0, 12).map(function (w) { return '<li><span>' + dk(w.date) + '</span><b>' + fm(w.kg) + ' kg</b></li>'; }).join('') + '</ul></div>';
   return h;
@@ -320,7 +321,7 @@ function saveWeight() {
 }
 function applyAdj(d) { S = L.applyAdjustment(S, d, today()); save(); render(); toast('Mål justeret.'); }
 function saveCheckin() {
-  S = L.addCheckin(S, { energy: val('ci-e'), joints: val('ci-j'), stepDays: val('ci-s'), note: val('ci-n') }, today()); save(); render(); toast('Ugetjek gemt.');
+  S = L.addCheckin(S, { energy: val('ci-e'), joints: val('ci-j'), stepDays: val('ci-s'), proteinDays: val('ci-p'), note: val('ci-n') }, today()); save(); render(); toast('Ugetjek gemt.');
 }
 
 /* ── PLAN ── */
