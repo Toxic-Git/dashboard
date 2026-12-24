@@ -939,30 +939,26 @@ function ok(c, msg) { if (!c) throw new Error(msg || 'forventede sand'); }
     await p.locator('button:has-text("Byt øvelse")').first().click(); await p.click('button:has-text("Benpres")'); await p.waitForTimeout(200);
     eq((await ls(p, 'lars_state')).subs.goblet, 'legpress', 'erstatning gemt'); ok(/Benpres/.test(await p.innerText('#main')), 'øvelsen er byttet'); eq(p.errors, []); await p.ctx.close();
   });
-  await check('Lars', 'Valg ved 3 mdr. (bliv/skift), statusbesked, og tvungent skift ved 9 mdr. uden "bliv"', async () => {
+  await check('Lars', 'Valg ved 3 mdr. (bliv/skift) og tvungent skift ved 9 mdr. uden "bliv"', async () => {
     const p = await larsPage(); await seedLars(p, 95);
-    ok(/valg: 3 måneder gået/i.test(await p.innerText('#main')), 'valg-kort ved dag 95'); await p.click('text=Bliv i Fuldkrop tre måneder mere'); await p.waitForSelector('#rep-t');
-    const t1 = await p.inputValue('#rep-t'); ok(/Status fra Lars/.test(t1) && /tre måneder mere/.test(t1) && /Vægt:/.test(t1), 'rapport: ' + t1.slice(0, 120)); await p.click('#modal >> text=Luk');
-    let st = await ls(p, 'lars_state'); eq(st.program.cp, 3); eq(st.program.block, 'full'); ok(!/valg: 3 måneder/i.test(await p.innerText('#main')), 'valget forsvinder');
+    ok(/valg: 3 måneder gået/i.test(await p.innerText('#main')), 'valg-kort ved dag 95'); await p.click('text=Bliv i Fuldkrop tre måneder mere'); await p.waitForTimeout(200); ok(!(await p.locator('#rep-t').count()), 'ingen besked-dialog'); let st = await ls(p, 'lars_state'); eq(st.program.cp, 3); eq(st.program.block, 'full'); ok(!/valg: 3 måneder/i.test(await p.innerText('#main')), 'valget forsvinder');
     await seedLars(p, 280); ok(/tid til nyt program/i.test(await p.innerText('#main')), 'tvungent skift ved dag 280'); eq(await p.locator('text=Bliv i Fuldkrop').count(), 0, 'ingen bliv-knap når det er tvang'); eq(await p.locator('button:has-text("Start træning")').count(), 0, 'ingen ny træning før skiftet'); await p.evaluate(() => startWorkout()); eq(await p.evaluate(() => !!W), false, 'startWorkout afvises ved tvang');
-    await p.click('text=Skift nu og send status'); await p.waitForSelector('#rep-t'); ok(/tvungent skift/.test(await p.inputValue('#rep-t')), 'rapport nævner tvang'); await p.click('#modal >> text=Luk');
+    await p.click('text=Skift nu'); await p.waitForTimeout(200);
     st = await ls(p, 'lars_state'); eq(st.program.block, 'ul'); eq(st.blocks.length, 1); ok(/Overkrop A/.test(await p.innerText('#main')), 'første pas i Upper/Lower er Overkrop A'); eq(p.errors, []); await p.ctx.close();
   });
-  await check('Lars', 'Efter PPL starter programmet forfra på Fuldkrop (cyklus 2), og beskeden sendes via sms/mail når modtager er sat', async () => {
-    const p = await larsPage(); await seedLars(p, 280, "s.program.block='ppl'; s.profile.sendTo='+45 12 34 56 78';");
-    await p.click('text=Skift nu og send status'); await p.waitForSelector('#rep-t'); ok(/starter forfra på Fuldkrop/.test(await p.inputValue('#rep-t')), 'rapport: forfra'); ok(/Send til \+45 12 34 56 78/.test(await p.innerText('#modal')), 'knap viser modtager');
-    await p.evaluate(() => { window.__nav = null; }); const nav = p.waitForEvent('framenavigated').catch(() => null); await p.evaluate(() => { try { sendReport(); } catch (e) {} }).catch(() => {}); await p.waitForTimeout(300);
-    await p.click('#modal >> text=Luk').catch(() => {}); const st = await ls(p, 'lars_state'); eq(st.program.block, 'full'); eq(st.program.cycle, 2); eq(p.errors, []); await p.ctx.close();
+  await check('Lars', 'Efter PPL starter programmet forfra på Fuldkrop (cyklus 2)', async () => {
+    const p = await larsPage(); await seedLars(p, 280, "s.program.block='ppl';");
+    await p.click('text=Skift nu'); await p.waitForTimeout(250); const st = await ls(p, 'lars_state'); eq(st.program.block, 'full'); eq(st.program.cycle, 2); ok(/Fuldkrop A/.test(await p.innerText('#main')), 'første pas i ny cyklus'); eq(p.errors, []); await p.ctx.close();
   });
-  await check('Lars', 'Krop: vejning (ugyldig afvises), trend-/vurderingskort, ugetjek, cardio og målinger i Plan/Mere', async () => {
+  await check('Lars', 'Krop: vejning (ugyldig afvises), trend-/vurderingskort, ugetjek, cardio og profil i Mere', async () => {
     const p = await larsPage(); await seedLars(p, 30, "for (let i = 29; i >= 0; i -= 3) s.weights.push({ date: d(i), kg: Math.round((105 - (29 - i) * 0.1) * 10) / 10 });");
     await p.click('#tab-body'); await p.fill('#b-kg', 'abc'); await p.click('button:has-text("Gem"):near(#b-kg)'); await p.waitForTimeout(100); ok(/Skriv din vægt/.test(await p.innerText('#toast')), 'ugyldig vægt afvises');
     await p.fill('#b-kg', '101,2'); await p.click('button:has-text("Gem"):near(#b-kg)'); await p.waitForTimeout(150); const st = await ls(p, 'lars_state'); ok(st.weights.some(w => w.kg === 101.2), 'vægt gemt'); ok(/101,2/.test(await p.innerText('#main')), 'seneste vægt vises');
     ok(/vurdering/i.test(await p.innerText('#main')) && /kcal/.test(await p.innerText('#main')), 'vurdering og mål vises');
     await p.selectOption('#ci-j', '2'); await p.fill('#ci-n', 'knæet er øm'); await p.click('text=Gem ugetjek'); await p.waitForSelector('#modal:not(.hidden)'); ok(/Smerter/.test(await p.innerText('#modal')), 'smertemodal ved smerter'); await p.click('#modal >> text=Forstået');
     eq((await ls(p, 'lars_state')).checkins.length, 1); await p.click('#tab-today'); await p.click('text=+ Log cardio'); await p.fill('#c-min', '35'); await p.click('#modal >> text=Gem'); await p.waitForTimeout(150); eq((await ls(p, 'lars_state')).cardio[0].min, 35);
-    await p.click('#tab-plan'); ok(/rejsen/i.test(await p.innerText('#main')) && /push \/ pull \/ ben/i.test(await p.innerText('#main')), 'plan viser alle tre blokke'); await p.click('text=Lav statusbesked'); await p.waitForSelector('#rep-t'); ok(/knæet er øm/.test(await p.inputValue('#rep-t')), 'ugetjek-note i status'); await p.click('#modal >> text=Luk');
-    await p.click('#tab-more'); await p.fill('#m-to', 'oliver@example.com'); await p.click('text=Gem >> nth=0'); await p.waitForTimeout(150); eq((await ls(p, 'lars_state')).profile.sendTo, 'oliver@example.com'); eq(p.errors, []); await p.ctx.close();
+    await p.click('#tab-plan'); ok(/rejsen/i.test(await p.innerText('#main')) && /push \/ pull \/ ben/i.test(await p.innerText('#main')), 'plan viser alle tre blokke'); ok(!/besked til oliver|statusbesked/i.test(await p.innerText('#main')), 'ingen besked-funktion');
+    await p.click('#tab-more'); ok(!/send statusbeskeder/i.test(await p.innerText('#main')), 'ingen modtager-felt'); await p.fill('#m-goal', '95'); await p.click('text=Gem >> nth=0'); await p.waitForTimeout(150); eq((await ls(p, 'lars_state')).profile.goalKg, 95); eq(p.errors, []); await p.ctx.close();
   });
   await check('Lars', 'Sikkerhedskopi: gyldig fil gendanner, ugyldig afvises; nulstil sletter alt; korrupt lager giver opsætning i stedet for fejl', async () => {
     const p = await larsPage(); await seedLars(p, 5); const good = JSON.stringify(await ls(p, 'lars_state')); await p.click('#tab-more');

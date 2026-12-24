@@ -98,9 +98,9 @@
     var kg = num(profile.startKg);
     return {
       v: 1, created: today,
-      profile: { name: String(profile.name || 'Lars').slice(0, 40), age: num(profile.age), heightCm: num(profile.heightCm), startKg: kg, goalKg: num(profile.goalKg), baseSteps: num(profile.baseSteps), sendTo: String(profile.sendTo || '').slice(0, 80) },
+      profile: { name: String(profile.name || 'Lars').slice(0, 40), age: num(profile.age), heightCm: num(profile.heightCm), startKg: kg, goalKg: num(profile.goalKg), baseSteps: num(profile.baseSteps) },
       program: { block: 'full', blockStart: today, seq: 0, cp: 0, cycle: 1 },
-      blocks: [], logs: [], weights: kg ? [{ date: today, kg: kg }] : [], checkins: [], cardio: [], subs: {}, kcalAdj: 0, adjLog: [], reports: []
+      blocks: [], logs: [], weights: kg ? [{ date: today, kg: kg }] : [], checkins: [], cardio: [], subs: {}, kcalAdj: 0, adjLog: []
     };
   }
   function arr(a) { return Array.isArray(a) ? a : []; }
@@ -110,7 +110,7 @@
     var s = clone(raw), p = s.program;
     if (ORDER.indexOf(p.block) < 0 || !isISO(p.blockStart)) return null;
     p.seq = Math.max(0, parseInt(p.seq, 10) || 0); p.cp = CHECKPOINT_MONTHS.indexOf(p.cp) >= 0 ? p.cp : 0; p.cycle = Math.max(1, parseInt(p.cycle, 10) || 1);
-    s.blocks = arr(s.blocks); s.adjLog = arr(s.adjLog); s.reports = arr(s.reports);
+    s.blocks = arr(s.blocks); s.adjLog = arr(s.adjLog);
     s.logs = arr(s.logs).filter(function (l) { return l && isISO(l.date) && l.ex && typeof l.ex === 'object'; });
     s.weights = arr(s.weights).filter(function (w) { return w && isISO(w.date) && num(w.kg) !== null && num(w.kg) > 20 && num(w.kg) < 400; }).map(function (w) { return { date: w.date, kg: num(w.kg) }; });
     s.checkins = arr(s.checkins).filter(function (c) { return c && isISO(c.date); });
@@ -276,40 +276,13 @@
   /* ── valg ved 3/6/9 mdr. ── */
   function decide(state, choice, today) {
     var info = blockInfo(state, today), d = info.due; if (!d) return null;
-    var stay = choice === 'stay' && !d.forced, s = clone(state), p = s.program, def = BLOCKS[p.block];
-    var report = buildReport(state, today, 'Valg efter ' + d.month + ' mdr. i ' + def.label + ': ' + (stay ? 'bliver i blokken tre måneder mere' : (info.restart ? 'starter forfra på Fuldkrop' : 'skifter til ' + BLOCKS[info.nextBlock].label)) + (d.forced ? ' (tvungent skift efter 9 mdr.)' : ''));
+    var stay = choice === 'stay' && !d.forced, s = clone(state), p = s.program;
     if (stay) { p.cp = d.month; }
     else {
       s.blocks.push({ block: p.block, start: p.blockStart, end: today, sessions: sessionsInBlock(state), months: d.month, cycle: p.cycle });
       s.program = { block: info.nextBlock, blockStart: today, seq: 0, cp: 0, cycle: info.restart ? p.cycle + 1 : p.cycle };
     }
-    s.reports.push({ date: today, reason: stay ? 'stay' + d.month : 'next' + d.month });
-    return { state: s, report: report, stayed: stay };
-  }
-
-  /* ── statusbesked til Oliver ── */
-  function buildReport(state, today, reason) {
-    var p = state.profile, info = blockInfo(state, today), t = trend(state.weights, today), L = [];
-    var expected = Math.max(1, Math.round(info.def.perWeek * Math.max(1, info.days / 7))), done = sessionsInBlock(state);
-    L.push('Status fra ' + (p.name || 'Lars') + ' (' + today + ')'); if (reason) L.push(reason);
-    L.push('Program: ' + info.def.label + ', uge ' + (info.weeksIn + 1) + ' (blok ' + state.program.cycle + ')');
-    L.push('Pas i blokken: ' + done + ' af ca. ' + expected + ' planlagte (' + Math.min(100, Math.round(done / expected * 100)) + ' %)');
-    if (t) {
-      L.push('Vægt: ' + fmt(t.first) + ' → ' + fmt(t.latest) + ' kg (' + (t.latest - t.first > 0 ? '+' : '') + fmt(t.latest - t.first) + ' kg)' + (t.ratePct !== null ? ', tempo ' + fmt(t.rateKg) + ' kg/uge (' + fmt(t.ratePct) + ' %)' : ''));
-      if (num(p.goalKg)) L.push('Målvægt: ' + fmt(num(p.goalKg)) + ' kg');
-    }
-    var ids = {}; state.logs.forEach(function (l) { Object.keys(l.ex).forEach(function (id) { ids[id] = (ids[id] || 0) + 1; }); });
-    var lifts = Object.keys(ids).filter(function (id) { return EX[id] && EX[id].inc && ids[id] >= 2; }).sort(function (a, b) { return ids[b] - ids[a]; }).slice(0, 6).map(function (id) {
-      var h = history(state, id, 1000), a = h[h.length - 1], b = h[0];
-      return '  ' + EX[id].name + ': ' + fmt(workKg(a.sets)) + ' kg → ' + fmt(workKg(b.sets)) + ' kg';
-    });
-    if (lifts.length) { L.push('Styrke (første → seneste pas):'); lifts.forEach(function (x) { L.push(x); }); }
-    var feel = state.logs.slice(-5).map(function (l) { return l.feel; }); if (feel.length) L.push('Hvor hårde pas føles (1 let – 5 meget hårdt), seneste: ' + feel.join(', '));
-    var ci = state.checkins.slice(-1)[0];
-    if (ci) { L.push('Seneste ugetjek (' + ci.date + '): energi ' + ci.energy + '/5, led ' + ['ingen gener', 'lidt ømme', 'smerter'][ci.joints] + ', skridtmål nået ' + ci.stepDays + ' af 7 dage' + (ci.note ? '. Note: ' + ci.note : '')); }
-    var cw = cardioThisWeek(state, today); L.push('Cardio i denne uge: ' + cw + ' min (mål ' + info.def.cardioMin + ')');
-    var notes = state.logs.filter(function (l) { return l.note; }).slice(-3).map(function (l) { return l.date + ': ' + l.note; }); if (notes.length) { L.push('Noter fra pas:'); notes.forEach(function (n) { L.push('  ' + n); }); }
-    return L.join('\n');
+        return { state: s, stayed: stay };
   }
 
   var API = {
@@ -318,7 +291,7 @@
     emptyState: emptyState, normalize: normalize, blockInfo: blockInfo, sessionsInBlock: sessionsInBlock, sessionsThisWeek: sessionsThisWeek, cardioThisWeek: cardioThisWeek,
     gapDays: gapDays, comebackFactor: comebackFactor, history: history, targetFor: targetFor, buildSession: buildSession, restFor: restFor, prs: prs, saveSession: saveSession,
     addWeight: addWeight, trend: trend, nutrition: nutrition, stepGoal: stepGoal, adjustment: adjustment, applyAdjustment: applyAdjustment,
-    weighDue: weighDue, checkinDue: checkinDue, addCheckin: addCheckin, addCardio: addCardio, decide: decide, buildReport: buildReport
+    weighDue: weighDue, checkinDue: checkinDue, addCheckin: addCheckin, addCardio: addCardio, decide: decide
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.LarsCore = API;
 })(typeof window !== 'undefined' ? window : this);

@@ -58,7 +58,7 @@ s = sess(s, d(8), { goblet: [[18, 12], [18, 12]] }); g = peek(s, d(10), 'goblet'
 s = mk(); eq(L.blockInfo(s, d(90)).due, null, 'dag 90: intet valg'); eq(L.blockInfo(s, d(91)).due, { month: 3, forced: false }, 'dag 91: valg måned 3');
 eq(L.blockInfo(s, d(182)).due, { month: 6, forced: false }, 'dag 182: valg måned 6'); eq(L.blockInfo(s, d(273)).due, { month: 9, forced: true }, 'dag 273: tvang måned 9');
 eq(L.blockInfo(s, d(10)).daysToNext, 81, 'dage til første valg');
-let r = L.decide(s, 'stay', d(100)); eq(r.state.program.block, 'full', 'bliv: samme blok'); eq(r.state.program.cp, 3, 'måned 3 er afgjort'); eq(r.state.program.blockStart, T0, 'blokstart uændret'); ok(/tre måneder mere/.test(r.report), 'rapport nævner valget');
+let r = L.decide(s, 'stay', d(100)); eq(r.state.program.block, 'full', 'bliv: samme blok'); eq(r.state.program.cp, 3, 'måned 3 er afgjort'); eq(r.state.program.blockStart, T0, 'blokstart uændret'); ok(r.stayed, 'bliv markeres');
 eq(L.blockInfo(r.state, d(150)).due, null, 'ikke igen før måned 6'); eq(L.blockInfo(r.state, d(182)).due.month, 6, 'måned 6 kommer');
 eq(L.blockInfo(r.state, d(100)).daysToNext, 82, 'dage til næste valg efter bliv'); eq(L.blockInfo(r.state, d(182)).daysToNext, 0, 'valget er nu');
 let r2 = L.decide(r.state, 'stay', d(185)); eq(r2.state.program.cp, 6, 'måned 6 afgjort'); eq(L.blockInfo(r2.state, d(273)).due, { month: 9, forced: true }, 'derefter tvang');
@@ -67,7 +67,7 @@ let u = r3.state; eq(L.decide(u, 'next', d(280)), null, 'intet valg lige efter s
 // skift ved måned 3 direkte, hele rundturen
 let c = mk(); c = L.decide(c, 'next', d(91)).state; eq(c.program.block, 'ul', 'tidligt skift fuldkrop → UL'); const t2 = c.program.blockStart; eq(t2, d(91), 'blokstart = skiftedag');
 c = L.decide(c, 'next', L.addDays(t2, 91)).state; eq(c.program.block, 'ppl', 'UL → PPL'); eq(c.program.cycle, 1, 'stadig cyklus 1');
-const t3 = c.program.blockStart; const back = L.decide(c, 'next', L.addDays(t3, 273)); eq(back.state.program.block, 'full', 'PPL → forfra på fuldkrop'); eq(back.state.program.cycle, 2, 'cyklus 2'); ok(/forfra/.test(back.report), 'rapport siger forfra'); ok(L.blockInfo(c, L.addDays(t3, 10)).restart, 'efter PPL kommer fuldkrop (restart)'); ok(!L.blockInfo(mk(), T0).restart, 'efter fuldkrop kommer ikke en genstart');
+const t3 = c.program.blockStart; const back = L.decide(c, 'next', L.addDays(t3, 273)); eq(back.state.program.block, 'full', 'PPL → forfra på fuldkrop'); eq(back.state.program.cycle, 2, 'cyklus 2'); ok(!back.stayed, 'skift markeres'); ok(L.blockInfo(c, L.addDays(t3, 10)).restart, 'efter PPL kommer fuldkrop (restart)'); ok(!L.blockInfo(mk(), T0).restart, 'efter fuldkrop kommer ikke en genstart');
 // vægte bevares efter genstart
 { let t = mk(); t = sess(t, d(0), { goblet: [[16, 12], [16, 12], [16, 12]] }); t = L.decide(t, 'next', d(91)).state; ok(L.history(t, 'goblet', 1).length === 1, 'historik bevares på tværs af blokke'); }
 // pas der tilhører en blok tælles i den blok
@@ -110,9 +110,7 @@ const wl = (startKg, pctPerWeek, weeks, step) => { let t = L.emptyState(T0, { na
   eq(L.addCardio(t, 2, d(1)), null, 'for kort cardio afvises'); t = L.addCardio(t, '35', d(1)); eq(L.cardioThisWeek(t, d(2)), 35, 'cardio tæller i ugen'); eq(L.cardioThisWeek(t, d(7)), 0, 'ny uge starter på 0'); }
 { let t = mk(); t = sess(t, d(0)); t = sess(t, d(2)); eq(L.sessionsThisWeek(t, d(3)), 2, 'pas denne uge'); eq(L.sessionsThisWeek(t, d(7)), 0, 'ny uge'); }
 
-// statusbesked
-{ let t = wl(105, 0.7, 4); for (let i = 0; i < 6; i++) t = sess(t, d(i * 2), { goblet: [[16 + i, 12], [16 + i, 12], [16 + i, 12]] }); t = L.addCheckin(t, { energy: 4, joints: 1, stepDays: 5, note: 'knæet lidt øm' }, d(20)); t = L.addCardio(t, 40, d(21));
-  const rep = L.buildReport(t, d(28), 'Test'); ['Status fra Lars', 'Fuldkrop', 'Pas i blokken: 6', 'Vægt:', 'Goblet squat', 'knæet lidt øm', 'Cardio i denne uge'].forEach(k => ok(rep.indexOf(k) >= 0, 'rapport indeholder "' + k + '"'));
-  ok(L.buildReport(mk(), T0, '').length > 30, 'rapport uden data kaster ikke'); }
+// intet i tilstanden peger på modtagere eller beskeder
+{ const t = mk(); ok(!('sendTo' in t.profile) && !('reports' in t) && !L.buildReport, 'ingen modtager/besked-funktion'); }
 
 console.log(bad ? bad + ' fejl' : 'lars-kerne: OK'); process.exit(bad ? 1 : 0);

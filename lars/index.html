@@ -203,13 +203,13 @@ function renderToday() {
 function renderDue(info) {
   var d = info.due, next = info.restart ? 'starte forfra på Fuldkrop' : 'skifte til ' + L.BLOCKS[info.nextBlock].label;
   var h = '<div class="card" style="border-color:var(--accent)"><h2>' + (d.forced ? 'Tid til nyt program' : 'Valg: ' + d.month + ' måneder gået') + '</h2>';
-  if (d.forced) h += '<p class="dim">Du har kørt ' + esc(info.def.label) + ' i 9 måneder. Nu er det tid til at ' + next + '. Skiftet er fast, så kroppen får nye stimuli.</p><button class="btn block" onclick="doDecide(\'next\')">Skift nu og send status</button>';
+  if (d.forced) h += '<p class="dim">Du har kørt ' + esc(info.def.label) + ' i 9 måneder. Nu er det tid til at ' + next + '. Skiftet er fast, så kroppen får nye stimuli.</p><button class="btn block" onclick="doDecide(\'next\')">Skift nu</button>';
   else h += '<p class="dim">Du har kørt ' + esc(info.def.label) + ' i ' + d.month + ' måneder. Du kan vælge at ' + next + ', eller blive i blokken tre måneder mere, hvis du stadig udvikler dig og trives.</p><button class="btn block" onclick="doDecide(\'next\')">Skift: ' + (info.restart ? 'start forfra' : esc(L.BLOCKS[info.nextBlock].label)) + '</button><button class="btn ghost block" onclick="doDecide(\'stay\')">Bliv i ' + esc(info.def.label) + ' tre måneder mere</button>';
-  return h + '<p class="dim" style="margin-top:8px">Bagefter får du en færdig statusbesked, du kan sende til Oliver, så I kan tilpasse programmet.</p></div>';
+  return h + '</div>';
 }
 function doDecide(choice) {
   var res = L.decide(S, choice, today()); if (!res) { toast('Der er ikke noget valg lige nu.'); return; }
-  S = res.state; save(); render(); showReport(res.report, res.stayed ? 'Du bliver i blokken' : 'Nyt program fra i dag');
+  S = res.state; save(); render(); toast(res.stayed ? 'Du bliver i blokken tre måneder mere.' : 'Nyt program fra i dag.');
 }
 
 /* ── træning ── */
@@ -343,30 +343,7 @@ function renderPlan() {
   h += '<div class="card"><h2>Pas i ' + esc(info.def.label) + '</h2>' + info.def.days.map(function (d) { return '<h3 style="margin-top:10px">' + esc(d.label) + '</h3><div class="dim">' + d.ex.map(function (s) { return esc((L.EX[S.subs[s.id] || s.id]).name) + ' ' + s.sets + '×' + s.lo + '–' + s.hi; }).join(' · ') + '</div>'; }).join('') + '</div>';
   h += '<div class="card"><h2>Sådan progredierer du</h2><p class="dim">Hver øvelse har et gentagelses-interval (fx 8–12). Når du klarer øverste tal i alle sæt, går vægten op næste gang, og du starter forfra ved det nederste tal. Klarer du under det nederste tal to pas i træk, går vægten lidt ned. Hver 4. uge er en let uge. Stop altid med 1-3 gentagelser til gode, ikke til total udmattelse.</p></div>';
   if (S.blocks.length) h += '<div class="card"><h2>Tidligere blokke</h2><ul class="plain">' + S.blocks.slice().reverse().map(function (b) { return '<li><span>' + esc(L.BLOCKS[b.block].label) + '</span><span class="dim">' + dk(b.start) + ' – ' + dk(b.end) + ' · ' + b.sessions + ' pas</span></li>'; }).join('') + '</ul></div>';
-  h += '<div class="card"><h2>Besked til Oliver</h2><p class="dim">Send en status når som helst, fx hvis noget er svært, eller du vil have programmet tilpasset.</p><button class="btn block" onclick="statusNow()">Lav statusbesked</button></div>';
   return h;
-}
-function statusNow() { showReport(L.buildReport(S, today(), 'Almindelig status'), 'Statusbesked'); }
-
-/* ── besked ── */
-var lastReport = '';
-function showReport(text, title) {
-  lastReport = text;
-  var to = S && S.profile.sendTo ? esc(S.profile.sendTo) : '';
-  openModal('<h2 style="margin-bottom:6px">' + esc(title || 'Statusbesked') + '</h2><p class="dim">Tjek teksten, og send den til Oliver. Du kan skrive til den, før du sender.</p><textarea id="rep-t" rows="12" style="margin-top:8px;font-size:13px">' + esc(text) + '</textarea>' +
-    '<button class="btn block" onclick="sendReport()">' + (to ? 'Send til ' + to : 'Send (vælg app)') + '</button><button class="btn ghost block" onclick="copyReport()">Kopiér teksten</button><button class="btn ghost block" onclick="closeModal()">Luk</button>');
-}
-function sendReport() {
-  var text = val('rep-t') || lastReport, to = S && S.profile.sendTo ? S.profile.sendTo.trim() : '';
-  if (to && /@/.test(to)) { location.href = 'mailto:' + encodeURIComponent(to) + '?subject=' + encodeURIComponent('Status fra ' + S.profile.name) + '&body=' + encodeURIComponent(text); return; }
-  if (to && /^[+\d][\d\s\-]{5,}$/.test(to)) { location.href = 'sms:' + to.replace(/[^\d+]/g, '') + '?body=' + encodeURIComponent(text); return; }
-  if (navigator.share) { navigator.share({ text: text }).catch(function () {}); return; }
-  copyReport();
-}
-function copyReport() {
-  var text = val('rep-t') || lastReport;
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast('Teksten er kopieret. Indsæt den i en besked.'); }, function () { toast('Kunne ikke kopiere. Markér teksten og kopiér selv.'); });
-  else toast('Markér teksten og kopiér selv.');
 }
 
 /* ── MERE ── */
@@ -377,7 +354,6 @@ function renderMore() {
     '<label>Alder</label><input id="m-age" type="number" inputmode="numeric" value="' + esc(p.age) + '">' +
     '<label>Højde (cm)</label><input id="m-h" type="number" inputmode="numeric" value="' + esc(p.heightCm) + '">' +
     '<label>Målvægt (kg)</label><input id="m-goal" type="text" inputmode="decimal" value="' + esc(p.goalKg == null ? '' : String(p.goalKg).replace('.', ',')) + '">' +
-    '<label>Send statusbeskeder til (mobilnummer eller e-mail, fra Oliver)</label><input id="m-to" value="' + esc(p.sendTo) + '" placeholder="fx 12 34 56 78">' +
     '<button class="btn block" onclick="saveProfile()">Gem</button></div>' +
     '<div class="card"><h2>Sikkerhedskopi</h2><p class="dim">Dine data ligger kun på din telefon. Tag en kopi, før du skifter telefon eller rydder browserdata.</p><button class="btn ghost block" onclick="exportBackup()">Gem sikkerhedskopi</button><label>Gendan fra fil</label><input type="file" id="m-file" accept="application/json,.json" onchange="importBackup(this)"></div>' +
     '<div class="card"><h2>Om programmet</h2><p class="dim">Programmet er almen træningsvejledning og erstatter ikke lægelig rådgivning. Kalorie- og proteintal er estimater. Stop ved brystsmerter, svimmelhed, usædvanlig åndenød eller skarp smerte.</p></div>' +
@@ -386,7 +362,7 @@ function renderMore() {
 function saveProfile() {
   var age = L.num(val('m-age')), h = L.num(val('m-h')), goal = val('m-goal').trim() === '' ? null : L.num(val('m-goal'));
   if (!age || age < 18 || age > 90 || !h || h < 120 || h > 230) { toast('Tjek alder (18+) og højde.'); return; }
-  S.profile.name = val('m-name').trim().slice(0, 40) || 'Lars'; S.profile.age = age; S.profile.heightCm = h; S.profile.goalKg = goal; S.profile.sendTo = val('m-to').trim().slice(0, 80);
+  S.profile.name = val('m-name').trim().slice(0, 40) || 'Lars'; S.profile.age = age; S.profile.heightCm = h; S.profile.goalKg = goal;
   save(); render(); toast('Gemt.');
 }
 function exportBackup() {

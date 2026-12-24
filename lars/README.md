@@ -21,7 +21,7 @@ Pas tages i rotation (næste pas er næste i rækken, uanset ugedag), så et spr
 - **Efter pause:** >14 dage uden pas giver −10 %, >35 dage −20 % på vægtene.
 - **Kost (estimat):** vedligehold (Mifflin-St Jeor × aktivitet) minus 500 kcal (maks. 20 %), aldrig under 1.500 kcal/BMR; protein 1,8 g/kg af målvægt. Appen **foreslår** (ændrer aldrig selv) ±150 kcal ud fra vægttendens (mål 0,5–1 % pr. uge).
 - **Skridt:** start + 1.000, +500 hver 14. dag, loft 10.000. Cardio-mål 60 min/uge (45 i PPL).
-- **Statusbesked til Oliver** ved hvert valg (3/6/9 mdr.) og når som helst fra Plan-fanen. Sendes via sms/mail (modtager sættes under Mere) eller telefonens delemenu. Intet sendes automatisk, og der er ingen server.
+- **Ingen beskeder, ingen modtagere:** appen sender intet nogen steder hen. Alt bliver på Lars' telefon.
 
 ## Kilder bag valgene
 Sundhedsstyrelsen 2023 (30 min/dag, styrketræning ≥2×/uge); ACSM position stand om vægttab (styrketræning bevarer fedtfri masse, øger ikke vægttabet i sig selv); Schoenfeld m.fl. 2016 (træn hver muskel ≥2×/uge); 3 helkropspas er standardstart for nybegyndere; 2–3 sæt og 1–3 gentagelser til gode er nok til begyndere; vægttab på 0,5–1 % af kropsvægten pr. uge og protein 1,6–2,2 g/kg bevarer muskler; ca. 8.500 skridt/dag hænger sammen med at holde vægttab.
