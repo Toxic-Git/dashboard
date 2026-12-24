@@ -11,36 +11,76 @@
 
   /* ── øvelsesbibliotek: inc = næste spring i vægt, ld = hvad kg'en gælder, unit 'sek' = tid, alt = erstatninger ── */
   var EX = {
-    goblet:    { name: 'Goblet squat',                  inc: 2,   ld: 'hantel', alt: ['legpress'],            cue: 'Hold hanten ind til brystet, sid dybt, knæene følger tæerne, ret ryg.' },
-    legpress:  { name: 'Benpres',                       inc: 5,   alt: ['goblet'],                           cue: 'Fødder i hoftebredde, sænk til knæene er ca. 90°, hele foden i pladen, lås ikke knæene hårdt.' },
-    squat:     { name: 'Squat (stang)',                 inc: 5,   alt: ['legpress', 'goblet'],               cue: 'Stang på øvre ryg, stram mave, sid til lårene er parallelle, rejs dig op med hele foden.' },
-    rdl:       { name: 'Rumænsk dødløft',               inc: 2.5, alt: ['hipthrust'],                        cue: 'Skub numsen bagud, let bøjede knæ, stang/hantler tæt på benene, ryggen helt lige.' },
-    hipthrust: { name: 'Bækkenløft (hip thrust)',       inc: 5,   alt: ['rdl'],                              cue: 'Skulderblade mod bænken, skub hofterne op, spænd numsen øverst, hagen mod brystet.' },
-    lunge:     { name: 'Udfald (bagud)',                inc: 2,   ld: 'hantel', alt: ['stepup'],              cue: 'Stort skridt bagud, forreste knæ over foden, bagknæet næsten i gulvet.' },
-    stepup:    { name: 'Step-ups',                      inc: 2,   ld: 'hantel', alt: ['lunge'],               cue: 'Hele foden på bænken, rejs dig op med forreste ben uden at skubbe fra med det bagerste.' },
-    legcurl:   { name: 'Lægcurl (maskine)',             inc: 2.5, alt: ['rdl'],                              cue: 'Langsomt ned, hofterne presset ind mod puden, fuld bevægelse.' },
-    legext:    { name: 'Benforlængelse',                inc: 2.5, alt: [],                                   cue: 'Stræk helt ud, pause et sekund øverst, kontrolleret ned.' },
-    calf:      { name: 'Læg-hævninger',                 inc: 5,   alt: [],                                   cue: 'Fuld bevægelse: helt ned og helt op på tæerne, pause øverst.' },
-    bench:     { name: 'Bænkpres (stang)',              inc: 2.5, alt: ['dbbench', 'chestpress'],            cue: 'Skulderblade samlet, fødder i gulvet, stang til midt på brystet, pres lige op.' },
-    dbbench:   { name: 'Bænkpres (hantler)',            inc: 2,   ld: 'hantel', alt: ['chestpress'],          cue: 'Albuer ca. 45° fra kroppen, sænk til hantlerne er ved brystet, pres op og lidt ind.' },
-    inclinedb: { name: 'Skråbænkpres (hantler)',        inc: 2,   ld: 'hantel', alt: ['chestpress'],          cue: 'Bænk på 30°, albuer ikke helt ud til siden, kontrolleret ned.' },
-    chestpress:{ name: 'Brystpres (maskine)',           inc: 2.5, alt: ['dbbench'],                          cue: 'Juster sædet så håndtagene er i brysthøjde, pres uden at løfte skuldrene.' },
-    shoulderdb:{ name: 'Skulderpres (hantler)',         inc: 2,   ld: 'hantel', alt: ['shoulderm'],           cue: 'Sid med ret ryg, pres lige op over hovedet, stram mave så du ikke svajer.' },
-    shoulderm: { name: 'Skulderpres (maskine)',         inc: 2.5, alt: ['shoulderdb'],                       cue: 'Sædet så håndtagene starter ved skulderhøjde, pres op uden at svaje i ryggen.' },
-    lateral:   { name: 'Sidehævninger',                 inc: 1,   ld: 'hantel', alt: [],                      cue: 'Let bøjede albuer, løft til skulderhøjde, ingen sving i kroppen.' },
-    latpull:   { name: 'Latsræk',                       inc: 2.5, alt: ['dbrow'],                            cue: 'Træk stangen mod øvre bryst, albuer ned i lommerne, ingen sving.' },
-    row:       { name: 'Siddende roning (kabel)',       inc: 2.5, alt: ['dbrow'],                            cue: 'Bryst frem, træk mod navlen, pres skulderbladene sammen, kontrolleret tilbage.' },
-    dbrow:     { name: 'Hantelroning (enarms)',         inc: 2,   ld: 'hantel', alt: ['row'],                 cue: 'Støt på bænk, ret ryg, træk hanten mod hoften, albuen tæt på kroppen.' },
-    facepull:  { name: 'Face pulls',                    inc: 2.5, alt: [],                                   cue: 'Kabel i ansigtshøjde, træk mod panden, albuer høje, pres skulderbladene sammen.' },
-    triceps:   { name: 'Triceps pushdown',              inc: 2.5, alt: ['ohtri'],                            cue: 'Albuer fast ind til siden, stræk helt ud, kontrolleret op.' },
-    ohtri:     { name: 'Triceps over hovedet',          inc: 2.5, alt: ['triceps'],                          cue: 'Albuer peger frem, sænk bag hovedet, stræk helt ud.' },
-    curl:      { name: 'Bicepscurl (hantler)',          inc: 2,   ld: 'hantel', alt: ['hammer'],              cue: 'Albuer ind til siden, ingen sving, kontrolleret ned.' },
-    hammer:    { name: 'Hammercurl',                    inc: 2,   ld: 'hantel', alt: ['curl'],                cue: 'Neutralt greb (tommel op), albuer fast, løft uden at svinge.' },
-    crunch:    { name: 'Kabel-crunch',                  inc: 2.5, alt: ['deadbug'],                          cue: 'Rund ryggen og pres albuerne mod knæene, uden at trække med armene.' },
-    plank:     { name: 'Plank',                         unit: 'sek', alt: ['deadbug'],                        cue: 'Krop i lige linje, stram mave og numse, se ned i gulvet, ånd roligt.' },
-    sideplank: { name: 'Sideplanke (pr. side)',         unit: 'sek', alt: ['plank'],                          cue: 'Albue under skulderen, hofterne højt, krop i lige linje.' },
-    farmer:    { name: 'Farmer\u2019s walk',            inc: 2,   unit: 'sek', ld: 'hantel', alt: ['plank'], cue: 'Tunge hantler, ret ryg, skuldre ned og tilbage, små kontrollerede skridt.' },
-    deadbug:   { name: 'Dead bug (pr. side)',           alt: [],                                             cue: 'Lænden presset mod gulvet, modsatte arm og ben ud langsomt, ånd ud på vej ud.' }
+    goblet:    { name: 'Goblet squat',                  inc: 2,   ld: 'hantel', alt: ['legpress', 'smithsquat', 'hacksquat', 'squat'],            cue: 'Hold hanten ind til brystet, sid dybt, knæene følger tæerne, ret ryg.' },
+    legpress:  { name: 'Benpres',                       inc: 5,   alt: ['goblet', 'hacksquat', 'smithsquat', 'squat'],                           cue: 'Fødder i hoftebredde, sænk til knæene er ca. 90°, hele foden i pladen, lås ikke knæene hårdt.' },
+    squat:     { name: 'Squat (stang)',                 inc: 5,   alt: ['legpress', 'smithsquat', 'hacksquat', 'goblet'],               cue: 'Stang på øvre ryg, stram mave, sid til lårene er parallelle, rejs dig op med hele foden.' },
+    rdl:       { name: 'Rumænsk dødløft',               inc: 2.5, alt: ['hipthrust', 'backext', 'cablepull', 'legcurl'],                        cue: 'Skub numsen bagud, let bøjede knæ, stang/hantler tæt på benene, ryggen helt lige.' },
+    hipthrust: { name: 'Bækkenløft (hip thrust)',       inc: 5,   alt: ['glutebridge', 'rdl', 'cablepull'],                              cue: 'Skulderblade mod bænken, skub hofterne op, spænd numsen øverst, hagen mod brystet.' },
+    lunge:     { name: 'Udfald (bagud)',                inc: 2,   ld: 'hantel', alt: ['stepup', 'splitsquat', 'walklunge'],              cue: 'Stort skridt bagud, forreste knæ over foden, bagknæet næsten i gulvet.' },
+    stepup:    { name: 'Step-ups',                      inc: 2,   ld: 'hantel', alt: ['lunge', 'splitsquat', 'walklunge'],               cue: 'Hele foden på bænken, rejs dig op med forreste ben uden at skubbe fra med det bagerste.' },
+    legcurl:   { name: 'Lægcurl (maskine)',             inc: 2.5, alt: ['seatedlegcurl', 'rdl', 'hipthrust'],                              cue: 'Langsomt ned, hofterne presset ind mod puden, fuld bevægelse.' },
+    legext:    { name: 'Benforlængelse',                inc: 2.5, alt: ['legpress', 'goblet', 'splitsquat'],                                   cue: 'Stræk helt ud, pause et sekund øverst, kontrolleret ned.' },
+    calf:      { name: 'Læg-hævninger',                 inc: 5,   alt: ['seatedcalf', 'legpresscalf', 'singlecalf'],                                   cue: 'Fuld bevægelse: helt ned og helt op på tæerne, pause øverst.' },
+    bench:     { name: 'Bænkpres (stang)',              inc: 2.5, alt: ['dbbench', 'chestpress', 'smithbench', 'pushup'],            cue: 'Skulderblade samlet, fødder i gulvet, stang til midt på brystet, pres lige op.' },
+    dbbench:   { name: 'Bænkpres (hantler)',            inc: 2,   ld: 'hantel', alt: ['bench', 'chestpress', 'smithbench', 'pushup'],          cue: 'Albuer ca. 45° fra kroppen, sænk til hantlerne er ved brystet, pres op og lidt ind.' },
+    inclinedb: { name: 'Skråbænkpres (hantler)',        inc: 2,   ld: 'hantel', alt: ['inclinepress', 'chestpress', 'dbbench', 'pushup'],          cue: 'Bænk på 30°, albuer ikke helt ud til siden, kontrolleret ned.' },
+    chestpress:{ name: 'Brystpres (maskine)',           inc: 2.5, alt: ['dbbench', 'bench', 'pecdeck', 'pushup'],                          cue: 'Juster sædet så håndtagene er i brysthøjde, pres uden at løfte skuldrene.' },
+    shoulderdb:{ name: 'Skulderpres (hantler)',         inc: 2,   ld: 'hantel', alt: ['shoulderm', 'arnold', 'smithshoulder'],           cue: 'Sid med ret ryg, pres lige op over hovedet, stram mave så du ikke svajer.' },
+    shoulderm: { name: 'Skulderpres (maskine)',         inc: 2.5, alt: ['shoulderdb', 'arnold', 'smithshoulder'],                       cue: 'Sædet så håndtagene starter ved skulderhøjde, pres op uden at svaje i ryggen.' },
+    lateral:   { name: 'Sidehævninger',                 inc: 1,   ld: 'hantel', alt: ['cablelateral', 'machinelateral', 'frontraise'],                      cue: 'Let bøjede albuer, løft til skulderhøjde, ingen sving i kroppen.' },
+    latpull:   { name: 'Latsræk',                       inc: 2.5, alt: ['neutralpull', 'assistedpullup', 'straightarm', 'dbrow'],                            cue: 'Træk stangen mod øvre bryst, albuer ned i lommerne, ingen sving.' },
+    row:       { name: 'Siddende roning (kabel)',       inc: 2.5, alt: ['dbrow', 'chestrow', 'tbarrow'],                            cue: 'Bryst frem, træk mod navlen, pres skulderbladene sammen, kontrolleret tilbage.' },
+    dbrow:     { name: 'Hantelroning (enarms)',         inc: 2,   ld: 'hantel', alt: ['row', 'chestrow', 'tbarrow'],                 cue: 'Støt på bænk, ret ryg, træk hanten mod hoften, albuen tæt på kroppen.' },
+    facepull:  { name: 'Face pulls',                    inc: 2.5, alt: ['reversefly', 'reversepec', 'bandpullapart'],                                   cue: 'Kabel i ansigtshøjde, træk mod panden, albuer høje, pres skulderbladene sammen.' },
+    triceps:   { name: 'Triceps pushdown',              inc: 2.5, alt: ['ohtri', 'skullcrusher', 'kickback'],                            cue: 'Albuer fast ind til siden, stræk helt ud, kontrolleret op.' },
+    ohtri:     { name: 'Triceps over hovedet',          inc: 2.5, alt: ['triceps', 'skullcrusher', 'kickback'],                          cue: 'Albuer peger frem, sænk bag hovedet, stræk helt ud.' },
+    curl:      { name: 'Bicepscurl (hantler)',          inc: 2,   ld: 'hantel', alt: ['hammer', 'ezcurl', 'cablecurl', 'preacher'],              cue: 'Albuer ind til siden, ingen sving, kontrolleret ned.' },
+    hammer:    { name: 'Hammercurl',                    inc: 2,   ld: 'hantel', alt: ['curl', 'ropehammer', 'cablecurl', 'ezcurl'],                cue: 'Neutralt greb (tommel op), albuer fast, løft uden at svinge.' },
+    crunch:    { name: 'Kabel-crunch',                  inc: 2.5, alt: ['machinecrunch', 'legraise', 'deadbug'],                          cue: 'Rund ryggen og pres albuerne mod knæene, uden at trække med armene.' },
+    plank:     { name: 'Plank',                         unit: 'sek', alt: ['plankknee', 'birddog', 'deadbug', 'sideplank'],                        cue: 'Krop i lige linje, stram mave og numse, se ned i gulvet, ånd roligt.' },
+    sideplank: { name: 'Sideplanke (pr. side)',         unit: 'sek', alt: ['sideplankknee', 'plank', 'birddog'],                          cue: 'Albue under skulderen, hofterne højt, krop i lige linje.' },
+    farmer:    { name: 'Farmer\u2019s walk',            inc: 2,   unit: 'sek', ld: 'hantel', alt: ['suitcase', 'plank', 'birddog'], cue: 'Tunge hantler, ret ryg, skuldre ned og tilbage, små kontrollerede skridt.' },
+    deadbug:   { name: 'Dead bug (pr. side)',           alt: ['birddog', 'plankknee', 'machinecrunch'],                                             cue: 'Lænden presset mod gulvet, modsatte arm og ben ud langsomt, ånd ud på vej ud.' },
+    hacksquat: { name: 'Hack squat (maskine)',          inc: 5,   alt: [], cue: 'Ryg mod puden, fødder i skulderbredde, sænk kontrolleret til 90° og pres op.' },
+    smithsquat:{ name: 'Squat i Smith-maskine',         inc: 5,   alt: [], cue: 'Fødder lidt foran stangen, sid ned og tilbage, hold ryggen lige.' },
+    backext:   { name: 'Rygforlængelse (bænk)',         inc: 2.5, alt: [], cue: 'Hofter på puden, ret ryg hele vejen, løft til kroppen er i lige linje, ikke højere.' },
+    cablepull: { name: 'Cable pull-through',            inc: 2.5, alt: [], cue: 'Stå med ryggen til kablet, skub numsen bagud og rejs dig ved at presse hofterne frem.' },
+    glutebridge:{ name: 'Glute bridge',                 inc: 5,   alt: [], cue: 'Liggende, fødder tæt på numsen, skub hofterne op og spænd numsen øverst.' },
+    splitsquat:{ name: 'Split squat',                   inc: 2,   ld: 'hantel', alt: [], cue: 'Lang afstand mellem fødderne, sænk lige ned, forreste knæ over foden.' },
+    walklunge: { name: 'Gående udfald',                 inc: 2,   ld: 'hantel', alt: [], cue: 'Stort skridt frem, sænk bagknæet mod gulvet, skub fra og tag næste skridt.' },
+    seatedlegcurl:{ name: 'Siddende lægcurl',           inc: 2.5, alt: [], cue: 'Ryggen mod puden, curl hælene ind under dig, langsomt tilbage.' },
+    seatedcalf:{ name: 'Siddende læg-hævning',          inc: 5,   alt: [], cue: 'Pres op på tæerne, pause øverst, langsomt helt ned.' },
+    legpresscalf:{ name: 'Læg-hævning i benpres',       inc: 5,   alt: [], cue: 'Kun forfoden på pladen, pres op på tæerne, kontrolleret ned. Lås ikke knæene.' },
+    singlecalf:{ name: 'Enbens læg-hævning',            inc: 2,   ld: 'hantel', alt: [], cue: 'Stå på kanten af et trin med en hånd til støtte, helt ned og helt op.' },
+    smithbench:{ name: 'Bænkpres i Smith-maskine',      inc: 2.5, alt: [], cue: 'Skulderblade samlet, sænk til midt på brystet, pres lige op.' },
+    pushup:    { name: 'Armstrækninger (evt. hævet)',   alt: [], cue: 'Hænderne på en bænk eller stang, hvis det er for tungt. Krop i lige linje, bryst ned mod hænderne.' },
+    inclinepress:{ name: 'Skråbænkpres (maskine)',      inc: 2.5, alt: [], cue: 'Sædet så håndtagene er under skuldrene, pres frem og op uden at løfte skuldrene.' },
+    pecdeck:   { name: 'Pec deck (flyes-maskine)',      inc: 2.5, alt: [], cue: 'Lette bevægelser, saml armene foran brystet, kontrolleret tilbage.' },
+    arnold:    { name: 'Arnold press',                  inc: 2,   ld: 'hantel', alt: [], cue: 'Start med håndfladerne mod dig, drej udad mens du presser op over hovedet.' },
+    smithshoulder:{ name: 'Skulderpres i Smith-maskine',inc: 2.5, alt: [], cue: 'Sid med ret ryg, sænk til hagehøjde, pres lige op.' },
+    cablelateral:{ name: 'Sidehævninger (kabel)',       inc: 1,   alt: [], cue: 'Kabel i siden, løft armen ud til skulderhøjde, ingen sving.' },
+    machinelateral:{ name: 'Sidehævninger (maskine)',   inc: 2.5, alt: [], cue: 'Pude mod overarmene, løft albuerne op til skulderhøjde.' },
+    frontraise:{ name: 'Frontløft',                     inc: 1,   ld: 'hantel', alt: [], cue: 'Løft hantlerne frem til skulderhøjde med let bøjede albuer, ingen sving.' },
+    neutralpull:{ name: 'Latsræk (neutralt greb)',      inc: 2.5, alt: [], cue: 'Træk håndtaget mod øvre bryst, albuer ned langs kroppen.' },
+    assistedpullup:{ name: 'Assisteret pull-up',        inc: 2.5, alt: [], cue: 'Vægten er hjælpen: mindre vægt = sværere. Træk brystet mod stangen.' },
+    straightarm:{ name: 'Lige-arm pulldown (kabel)',    inc: 2.5, alt: [], cue: 'Næsten strakte arme, træk stangen ned mod lårene, mærk ryggen arbejde.' },
+    chestrow:  { name: 'Roning med bryststøtte',        inc: 2.5, alt: [], cue: 'Bryst mod puden, træk albuerne bagud og pres skulderbladene sammen.' },
+    tbarrow:   { name: 'T-bar roning',                  inc: 2.5, alt: [], cue: 'Ret ryg, bryst frem, træk mod navlen, kontrolleret ned.' },
+    reversefly:{ name: 'Omvendte flyes (hantler)',      inc: 1,   ld: 'hantel', alt: [], cue: 'Foroverbøjet med ret ryg, løft armene ud til siden, pres skulderbladene sammen.' },
+    reversepec:{ name: 'Omvendt pec deck',              inc: 2.5, alt: [], cue: 'Bryst mod puden, træk armene bagud i en bue, pause bagved.' },
+    bandpullapart:{ name: 'Elastik pull-apart',         alt: [], cue: 'Træk elastikken fra hinanden i brysthøjde, pres skulderbladene sammen.' },
+    skullcrusher:{ name: 'Skull crushers (EZ-stang)',   inc: 2.5, alt: [], cue: 'Liggende, sænk stangen mod panden med faste albuer, stræk ud.' },
+    kickback:  { name: 'Triceps kickback',              inc: 1,   ld: 'hantel', alt: [], cue: 'Foroverbøjet, overarmen fast mod kroppen, stræk underarmen helt ud.' },
+    ezcurl:    { name: 'Curl (EZ-stang)',               inc: 2.5, alt: [], cue: 'Albuer ind til siden, løft uden sving, kontrolleret ned.' },
+    cablecurl: { name: 'Curl (kabel)',                  inc: 2.5, alt: [], cue: 'Albuer fast, curl op mod skuldrene, langsomt ned.' },
+    preacher:  { name: 'Preacher curl (maskine)',       inc: 2.5, alt: [], cue: 'Overarmene fast på puden, løft op og sænk langsomt helt ned.' },
+    ropehammer:{ name: 'Hammercurl (kabel/reb)',        inc: 2.5, alt: [], cue: 'Neutralt greb, albuer fast ind til siden, curl op.' },
+    legraise:  { name: 'Benløft liggende',              alt: [], cue: 'Liggende med lænden mod gulvet, løft benene og sænk dem langsomt.' },
+    machinecrunch:{ name: 'Mavemaskine',                inc: 2.5, alt: [], cue: 'Rund overkroppen ind mod hofterne, langsomt tilbage.' },
+    plankknee: { name: 'Plank (på knæ)',                unit: 'sek', alt: [], cue: 'Samme lige linje som plank, men med knæene i gulvet.' },
+    birddog:   { name: 'Bird dog (pr. side)',           alt: [], cue: 'På alle fire, stræk modsat arm og ben ud, ret ryg, ingen vrid.' },
+    sideplankknee:{ name: 'Sideplanke på knæ (pr. side)', unit: 'sek', alt: [], cue: 'Albue under skulderen, knæene i gulvet, løft hofterne op i lige linje.' },
+    suitcase:  { name: 'Suitcase carry (pr. side)',     inc: 2,   unit: 'sek', ld: 'hantel', alt: [], cue: 'Én tung hantel i siden, stå helt lodret uden at læne dig, gå roligt.' }
   };
   function S(id, sets, lo, hi) { return { id: id, sets: sets, lo: lo, hi: hi }; }
 
@@ -98,10 +138,15 @@
     var kg = num(profile.startKg);
     return {
       v: 1, created: today,
-      profile: { name: String(profile.name || 'Lars').slice(0, 40), age: num(profile.age), heightCm: num(profile.heightCm), startKg: kg, goalKg: num(profile.goalKg), baseSteps: num(profile.baseSteps) },
+      profile: { name: String(profile.name || 'Lars').slice(0, 40), birth: isISO(profile.birth) ? profile.birth : null, age: num(profile.age), heightCm: num(profile.heightCm), startKg: kg, goalKg: num(profile.goalKg), baseSteps: num(profile.baseSteps) },
       program: { block: 'full', blockStart: today, seq: 0, cp: 0, cycle: 1 },
       blocks: [], logs: [], weights: kg ? [{ date: today, kg: kg }] : [], checkins: [], cardio: [], subs: {}, kcalAdj: 0, adjLog: []
     };
+  }
+  // Alder ud fra fødselsdato (ellers et gemt tal fra ældre data).
+  function ageOf(profile, today) {
+    if (profile && isISO(profile.birth) && isISO(today)) { var b = parse(profile.birth), t = parse(today), a = t.getFullYear() - b.getFullYear(); if (t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) a--; return a; }
+    return num(profile && profile.age);
   }
   function arr(a) { return Array.isArray(a) ? a : []; }
   // Gør en tilfældig (evt. korrupt) værdi til en gyldig tilstand eller null.
@@ -171,6 +216,11 @@
     if (cf < 1 && out.kg > 0 && ex.inc) { out.kg = roundTo(out.kg * cf, ex.inc); out.comeback = true; out.up = false; }
     return out;
   }
+  // Valgmuligheder for en programplads: originalens erstatninger + originalen selv, uden den øvelse der er valgt nu.
+  function altsFor(specId, curId) {
+    var all = arr(EX[specId].alt).concat(curId === specId ? [] : [specId]);
+    return all.filter(function (a, i) { return a !== curId && EX[a] && all.indexOf(a) === i; });
+  }
   function restFor(id) { return COMPOUND[id] ? 90 : 60; }
 
   // Dagens pas: næste dag i blokkens rotation, med mål pr. øvelse.
@@ -179,7 +229,7 @@
     var exs = day.ex.map(function (spec) {
       var id = state.subs[spec.id] || spec.id, ex = EX[id], t = targetFor(state, { id: id, sets: spec.sets, lo: spec.lo, hi: spec.hi }, today, info.deload);
       sets += t.sets;
-      return { specId: spec.id, id: id, name: ex.name, cue: ex.cue, unit: ex.unit || 'reps', ld: ex.ld || null, bw: !ex.inc && !ex.ld, alts: arr(ex.alt).slice(), rest: restFor(id), target: t };
+      return { specId: spec.id, id: id, name: ex.name, cue: ex.cue, unit: ex.unit || 'reps', ld: ex.ld || null, bw: !ex.inc && !ex.ld, alts: altsFor(spec.id, id), rest: restFor(id), target: t };
     });
     return { block: info.block, blockLabel: info.def.label, dayKey: day.key, label: day.label, seq: state.program.seq, deload: info.deload, onboarding: info.onboarding, minutes: Math.round(8 + sets * 2.2), exercises: exs, comeback: comebackFactor(state, today) < 1 };
   }
@@ -226,8 +276,8 @@
     }
     return out;
   }
-  function nutrition(profile, kg, kcalAdj) {
-    var h = num(profile.heightCm), age = num(profile.age); kg = num(kg);
+  function nutrition(profile, kg, kcalAdj, today) {
+    var h = num(profile.heightCm), age = ageOf(profile, today); kg = num(kg);
     if (!h || !age || !kg) return null;
     var bmr = Math.round(10 * kg + 6.25 * h - 5 * age + 5), steps = num(profile.baseSteps) || 5000;
     var tdee = bmr * (steps < 5000 ? 1.35 : steps < 8000 ? 1.45 : 1.55), deficit = Math.min(600, 0.2 * tdee);
@@ -288,7 +338,7 @@
   var API = {
     CHECKPOINT_DAYS: CHECKPOINT_DAYS, ORDER: ORDER, EX: EX, BLOCKS: BLOCKS,
     isISO: isISO, toISO: toISO, addDays: addDays, diffDays: diffDays, weekStart: weekStart, num: num,
-    emptyState: emptyState, normalize: normalize, blockInfo: blockInfo, sessionsInBlock: sessionsInBlock, sessionsThisWeek: sessionsThisWeek, cardioThisWeek: cardioThisWeek,
+    emptyState: emptyState, normalize: normalize, ageOf: ageOf, blockInfo: blockInfo, sessionsInBlock: sessionsInBlock, sessionsThisWeek: sessionsThisWeek, cardioThisWeek: cardioThisWeek,
     gapDays: gapDays, comebackFactor: comebackFactor, history: history, targetFor: targetFor, buildSession: buildSession, restFor: restFor, prs: prs, saveSession: saveSession,
     addWeight: addWeight, trend: trend, nutrition: nutrition, stepGoal: stepGoal, adjustment: adjustment, applyAdjustment: applyAdjustment,
     weighDue: weighDue, checkinDue: checkinDue, addCheckin: addCheckin, addCardio: addCardio, decide: decide

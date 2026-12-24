@@ -3,7 +3,7 @@ const L = require('../lars/lars-core.js');
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FEJL: ' + m); } }; const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + ' — fik ' + JSON.stringify(a) + ', forventede ' + JSON.stringify(b));
 const near = (a, b, t, m) => ok(typeof a === 'number' && Math.abs(a - b) <= t, m + ' — fik ' + a + ', forventede ca. ' + b);
 const T0 = '2027-01-04'; // mandag
-const mk = () => L.emptyState(T0, { name: 'Lars', age: 30, heightCm: 182, startKg: 105, goalKg: 90, baseSteps: 5000 });
+const mk = () => L.emptyState(T0, { name: 'Lars', birth: '1996-06-15', heightCm: 182, startKg: 105, goalKg: 90, baseSteps: 5000 });
 const d = n => L.addDays(T0, n);
 
 // programdata er konsistent
@@ -17,6 +17,14 @@ eq(L.BLOCKS.full.days.length, 2, 'fuldkrop A/B'); eq(L.BLOCKS.ul.days.length, 4,
 // datoer
 eq(L.addDays('2026-10-24', 2), '2026-10-26', 'addDays over sommertid'); eq(L.diffDays('2027-03-26', '2027-03-29'), 3, 'diffDays over sommertid');
 eq(L.weekStart('2027-01-10'), '2027-01-04', 'søndag hører til ugen der starter mandag'); eq(L.weekStart('2027-01-04'), '2027-01-04', 'mandag er ugestart');
+
+// alder ud fra fødselsdato (præcis på fødselsdagen)
+eq(L.ageOf({ birth: '2008-05-01' }, '2027-04-30'), 18, 'dagen før 19-års-fødselsdag'); eq(L.ageOf({ birth: '2008-05-01' }, '2027-05-01'), 19, 'på fødselsdagen'); eq(L.ageOf({ birth: 'x', age: 25 }, T0), 25, 'ugyldig fødselsdato → gemt alder'); eq(L.ageOf({}, T0), null, 'ingen oplysning');
+// hver programøvelse har mindst 3 erstatninger (og alle findes)
+{ const used = {}; Object.keys(L.BLOCKS).forEach(k => L.BLOCKS[k].days.forEach(day => day.ex.forEach(x => { used[x.id] = 1; })));
+  Object.keys(used).forEach(id => { const a = L.EX[id].alt; ok(a.length >= 3, id + ' har mindst 3 erstatninger: ' + a.length); ok(new Set(a).size === a.length && a.indexOf(id) < 0, id + ': ingen dubletter/sig selv'); a.forEach(x => ok(!!L.EX[x], id + ' → ' + x + ' findes')); });
+  let t = mk(); t.subs.goblet = 'legpress'; const g = L.buildSession(t, T0).exercises[0]; eq(g.id, 'legpress', 'erstatning bruges'); ok(g.alts.indexOf('goblet') >= 0, 'originalen kan vælges igen'); ok(g.alts.indexOf('legpress') < 0, 'den valgte er ikke i listen'); ok(g.alts.length >= 3, 'stadig mindst 3 valg');
+  const o = L.buildSession(mk(), T0).exercises[0]; ok(o.alts.length >= 3 && o.alts.indexOf('goblet') < 0, 'uden erstatning: mindst 3 valg uden sig selv'); }
 
 // state
 let s = mk(); eq(s.program.block, 'full', 'starter på fuldkrop'); eq(s.weights.length, 1, 'startvægt registreret');
@@ -87,7 +95,7 @@ eq(L.saveSession(s, se0, {}, {}, T0), null, 'tomt pas gemmes ikke'); eq(L.saveSe
 // vægt og trend
 { let t = mk(); eq(L.addWeight(t, 'abc', T0), null, 'ugyldig vægt afvises'); eq(L.addWeight(t, 12, T0), null, 'urealistisk vægt afvises'); t = L.addWeight(t, '104,5', T0); eq(t.weights.length, 1, 'samme dag overskrives'); eq(t.weights[0].kg, 104.5, 'ny værdi'); eq(L.trend([], T0), null, 'ingen vejninger');
   eq(L.trend(t.weights, T0).rateKg, null, 'for få punkter: intet tempo'); }
-const wl = (startKg, pctPerWeek, weeks, step) => { let t = L.emptyState(T0, { name: 'Lars', age: 30, heightCm: 182, startKg: startKg, goalKg: 80, baseSteps: 5000 }); t.weights = []; for (let i = 0; i <= weeks * 7; i += step || 3) t = L.addWeight(t, Math.round(startKg * (1 - pctPerWeek / 100 * i / 7) * 10) / 10, d(i)); return t; };
+const wl = (startKg, pctPerWeek, weeks, step) => { let t = L.emptyState(T0, { name: 'Lars', birth: '1996-06-15', heightCm: 182, startKg: startKg, goalKg: 80, baseSteps: 5000 }); t.weights = []; for (let i = 0; i <= weeks * 7; i += step || 3) t = L.addWeight(t, Math.round(startKg * (1 - pctPerWeek / 100 * i / 7) * 10) / 10, d(i)); return t; };
 { const t = wl(105, 0.7, 4); const tr = L.trend(t.weights, d(28)); near(tr.ratePct, -0.7, 0.1, 'tendens −0,7 %/uge'); eq(L.adjustment(t, d(28)).kind, 'ok', '0,7 % er godt tempo');
   const slow = wl(105, 0.1, 4); eq(L.adjustment(slow, d(28)).kind, 'slow', 'for langsomt'); eq(L.adjustment(slow, d(28)).delta, -150, 'foreslår −150 kcal');
   const fast = wl(105, 1.6, 4); eq(L.adjustment(fast, d(28)).kind, 'fast', 'for hurtigt'); eq(L.adjustment(fast, d(28)).delta, 150, 'foreslår +150 kcal');
@@ -97,11 +105,11 @@ const wl = (startKg, pctPerWeek, weeks, step) => { let t = L.emptyState(T0, { na
 { const t = wl(105, 0.7, 4); t.profile.goalKg = 100; eq(L.adjustment(t, d(28)).kind, 'ok', 'endnu ikke ved mål'); const g2 = JSON.parse(JSON.stringify(t)); g2.profile.goalKg = 120; eq(L.adjustment(g2, d(28)).kind, 'goal', 'ved/under målvægt'); }
 
 // kost
-{ const n = L.nutrition(mk().profile, 105, 0); eq(n.bmr, 2043, 'BMR (Mifflin mand)'); eq(n.deficit, 592, 'underskud = 20 % af vedligehold (maks. 600)'); eq(n.kcal, 2350, 'kcal = vedligehold − underskud, rundet til 50'); eq(n.protein, 160, '1,8 g/kg af målvægt 90'); ok(Math.abs(n.protein * 4 + n.fat * 9 + n.carbs * 4 - n.kcal) <= 60, 'makroer summer til kcal'); eq(L.nutrition(mk().profile, 105, -150).kcal, 2200, 'justering trækkes fra'); eq(L.nutrition(mk().profile, 105, 9999).kcal, 2650, 'justering begrænses til +300');
+{ const n = L.nutrition(mk().profile, 105, 0, T0); eq(n.bmr, 2043, 'BMR (Mifflin mand)'); eq(n.deficit, 592, 'underskud = 20 % af vedligehold (maks. 600)'); eq(n.kcal, 2350, 'kcal = vedligehold − underskud, rundet til 50'); eq(n.protein, 160, '1,8 g/kg af målvægt 90'); ok(Math.abs(n.protein * 4 + n.fat * 9 + n.carbs * 4 - n.kcal) <= 60, 'makroer summer til kcal'); eq(L.nutrition(mk().profile, 105, -150, T0).kcal, 2200, 'justering trækkes fra'); eq(L.nutrition(mk().profile, 105, 9999, T0).kcal, 2650, 'justering begrænses til +300');
   // 18-årig, 200 cm, 125 kg (BMI ca. 31): højt vedligehold, underskud højst 600, protein af reference (BMI 27) uden målvægt
-  const big = { heightCm: 200, age: 18, baseSteps: 5000 }; const nb = L.nutrition(big, 125, 0); eq(nb.bmr, 2415, 'BMR for 125 kg/200 cm/18 år'); eq(nb.deficit, 600, 'underskud loftes ved 600'); eq(nb.kcal, 2900, 'kcal for stor, ung mand'); eq(nb.protein, 195, 'protein af referencevægt (BMI 27 ≈ 108 kg)'); eq(L.nutrition({ heightCm: 200, age: 18, goalKg: 105 }, 125, 0).protein, 190, 'protein af målvægt når den er sat');
-  eq(L.nutrition({ heightCm: 182, age: 30 }, null, 0), null, 'uden vægt: ingen plan'); eq(L.nutrition({ heightCm: 'x', age: 30 }, 100, 0), null, 'ugyldig højde');
-  const small = L.nutrition({ heightCm: 165, age: 60, baseSteps: 3000 }, 70, 0); ok(small.kcal >= 1500 && small.kcal >= small.bmr - 25, 'aldrig under 1500 eller BMR: ' + small.kcal); }
+  const big = { heightCm: 200, birth: '2008-05-01', baseSteps: 5000 }; const nb = L.nutrition(big, 125, 0, T0); eq(nb.bmr, 2415, 'BMR for 125 kg/200 cm/18 år'); eq(nb.deficit, 600, 'underskud loftes ved 600'); eq(nb.kcal, 2900, 'kcal for stor, ung mand'); eq(nb.protein, 195, 'protein af referencevægt (BMI 27 ≈ 108 kg)'); eq(L.nutrition({ heightCm: 200, birth: '2008-05-01', goalKg: 105 }, 125, 0, T0).protein, 190, 'protein af målvægt når den er sat');
+  eq(L.nutrition({ heightCm: 182, birth: '1996-06-15' }, null, 0, T0), null, 'uden vægt: ingen plan'); eq(L.nutrition({ heightCm: 'x', birth: '1996-06-15' }, 100, 0, T0), null, 'ugyldig højde'); eq(L.nutrition({ heightCm: 182 }, 100, 0, T0), null, 'uden fødselsdato/alder: ingen plan'); eq(L.nutrition({ heightCm: 182, age: 30, baseSteps: 5000 }, 105, 0).bmr, 2043, 'ældre data med alder (uden fødselsdato) virker stadig');
+  const small = L.nutrition({ heightCm: 165, birth: '1966-01-01', baseSteps: 3000 }, 70, 0, T0); ok(small.kcal >= 1500 && small.kcal >= small.bmr - 25, 'aldrig under 1500 eller BMR: ' + small.kcal); }
 { const t = mk(); eq(L.stepGoal(t, T0), 6000, 'skridtmål: start + 1000'); eq(L.stepGoal(t, d(14)), 6500, '+500 hver 14. dag'); eq(L.stepGoal(t, d(700)), 10000, 'loft 10.000'); const lo = mk(); lo.profile.baseSteps = 1000; eq(L.stepGoal(lo, T0), 4000, 'gulv 4.000'); }
 
 // ugetjek, cardio, vejepåmindelse

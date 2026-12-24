@@ -152,24 +152,22 @@ function render() {
 function renderOnboarding() {
   return '<div class="card"><h2>Kom i gang</h2><p class="dim">Programmet er bygget til at hjælpe dig med at tabe dig og bevare (og gerne bygge lidt) muskler. Du træner efter et fast program, og appen fortæller dig præcis, hvad du skal løfte næste gang.</p>' +
     '<label>Dit navn</label><input id="ob-name" value="Lars" autocomplete="off">' +
-    '<label>Alder (år)</label><input id="ob-age" type="number" inputmode="numeric" min="18" max="90">' +
+    '<label>Fødselsdato</label><input id="ob-birth" type="date" max="' + today() + '">' +
     '<label>Højde (cm)</label><input id="ob-h" type="number" inputmode="numeric" min="120" max="230">' +
     '<label>Vægt i dag (kg)</label><input id="ob-kg" type="text" inputmode="decimal" placeholder="fx 105,5">' +
     '<label>Målvægt (kg, valgfri)</label><input id="ob-goal" type="text" inputmode="decimal">' +
     '<label>Cirka hvor mange skridt går du på en normal dag? (valgfri, kig i telefonens sundhedsapp)</label><input id="ob-steps" type="number" inputmode="numeric" placeholder="fx 5000">' +
-    '<p class="dim" style="margin-top:12px">Stop og søg læge, hvis du får brystsmerter, svimmelhed eller usædvanlig åndenød under træning.</p>' +
     '<button class="btn block" onclick="finishOnboarding()">Start programmet</button></div>';
 }
 function finishOnboarding() {
-  var age = L.num(val('ob-age')), h = L.num(val('ob-h')), kg = L.num(val('ob-kg'));
-  if (!age || age < 18 || age > 90) { toast('Programmet er til voksne (18+). Skriv din alder.'); return; }
+  var birth = val('ob-birth'), age = L.isISO(birth) ? L.ageOf({ birth: birth }, today()) : null, h = L.num(val('ob-h')), kg = L.num(val('ob-kg'));
+  if (age === null) { toast('Vælg din fødselsdato.'); return; }
+  if (age < 18 || age > 90) { toast('Programmet er til voksne (18+).'); return; }
   if (!h || h < 120 || h > 230) { toast('Skriv din højde i cm.'); return; }
   if (!kg || kg < 40 || kg > 300) { toast('Skriv din vægt i kg.'); return; }
   var goal = L.num(val('ob-goal')); if (goal !== null && (goal < 40 || goal >= kg)) { toast('Målvægten skal være lavere end din vægt i dag.'); return; }
-  S = L.emptyState(today(), { name: val('ob-name').trim() || 'Lars', age: age, heightCm: h, startKg: kg, goalKg: goal, baseSteps: L.num(val('ob-steps')) });
+  S = L.emptyState(today(), { name: val('ob-name').trim() || 'Lars', birth: birth, heightCm: h, startKg: kg, goalKg: goal, baseSteps: L.num(val('ob-steps')) });
   save(); tab = 'today'; render();
-  var bmi = kg / Math.pow(h / 100, 2);
-  if (bmi >= 30) openModal('<h2 style="margin-bottom:8px">Start roligt</h2><p class="dim">Med din kropsvægt belastes led og ryg ekstra de første uger. Derfor: gå hellere end at løbe, vælg maskinøvelser (fx Benpres, Brystpres), hvis noget føles ømt, og tryk Byt øvelse. Muskelømhed er normalt, skarp smerte er det ikke. Det er en god idé at nævne programmet for din læge ved næste kontrol.</p><button class="btn block" onclick="closeModal()">Forstået</button>');
 }
 
 /* ── I DAG ── */
@@ -188,7 +186,7 @@ function renderToday() {
   h += '<div class="bar"><i style="width:' + Math.min(100, Math.round(wk / target * 100)) + '%"></i></div>';
   h += '<p class="dim" style="margin-top:8px">Cardio = rolig gåtur, cykling eller skråt løbebånd, hvor du stadig kan snakke. Skridt og cardio er det, der skaber fedttabet sammen med maden. Træningen bevarer musklerne.</p>';
   h += '<button class="btn ghost small" style="margin-top:10px" onclick="logCardio()">+ Log cardio</button></div>';
-  var nut = L.nutrition(S.profile, (L.trend(S.weights, t) || {}).latest, S.kcalAdj);
+  var nut = L.nutrition(S.profile, (L.trend(S.weights, t) || {}).latest, S.kcalAdj, t);
   if (nut) h += '<div class="card"><h2>Mad i dag (estimat)</h2><div class="grid3"><div class="stat"><b>' + nut.kcal + '</b><span>kcal</span></div><div class="stat"><b>' + nut.protein + '</b><span>g protein</span></div><div class="stat"><b>' + nut.carbs + '</b><span>g kulhydrat</span></div></div><p class="dim" style="margin-top:8px">Protein er vigtigst: det mætter og beskytter musklerne, mens du taber dig.</p></div>';
   if (L.weighDue(S, t)) h += '<div class="card"><h2>Vejning</h2><p class="dim">Det er tid til at veje dig (samme tidspunkt, fx morgen efter toilet).</p><button class="btn ghost small" style="margin-top:8px" onclick="setTab(\'body\')">Gå til vejning</button></div>';
   if (L.checkinDue(S, t)) h += '<div class="card"><h2>Ugetjek</h2><p class="dim">Fortæl hvordan ugen gik: energi, led og skridt. Det tager 20 sekunder.</p><button class="btn ghost small" style="margin-top:8px" onclick="setTab(\'body\')">Udfyld ugetjek</button></div>';
@@ -299,7 +297,7 @@ function saveCardio() {
 
 /* ── KROP ── */
 function renderBody() {
-  var t = today(), tr = L.trend(S.weights, t), adj = L.adjustment(S, t), nut = L.nutrition(S.profile, tr ? tr.latest : null, S.kcalAdj), h = '';
+  var t = today(), tr = L.trend(S.weights, t), adj = L.adjustment(S, t), nut = L.nutrition(S.profile, tr ? tr.latest : null, S.kcalAdj, t), h = '';
   h += '<div class="card"><h2>Vejning</h2><div class="row2"><input id="b-kg" type="text" inputmode="decimal" placeholder="Vægt i kg" style="flex:1"><button class="btn small" style="margin-top:0" onclick="saveWeight()">Gem</button></div>';
   if (tr) h += '<div class="grid3"><div class="stat"><b>' + fm(tr.latest) + '</b><span>Seneste kg</span></div><div class="stat"><b>' + fm(tr.latest - tr.first) + '</b><span>Siden start</span></div><div class="stat"><b>' + (tr.rateKg === null ? '–' : fm(tr.rateKg)) + '</b><span>kg pr. uge</span></div></div>';
   h += '<p class="dim" style="margin-top:8px">Vægten svinger op til 1-2 kg fra dag til dag. Se på tendensen over uger, ikke enkelte dage. Mål: ca. 0,5-1 % af kropsvægten pr. uge.</p></div>';
@@ -323,7 +321,6 @@ function saveWeight() {
 function applyAdj(d) { S = L.applyAdjustment(S, d, today()); save(); render(); toast('Mål justeret.'); }
 function saveCheckin() {
   S = L.addCheckin(S, { energy: val('ci-e'), joints: val('ci-j'), stepDays: val('ci-s'), note: val('ci-n') }, today()); save(); render(); toast('Ugetjek gemt.');
-  if (S.checkins.length && S.checkins[S.checkins.length - 1].joints === 2) openModal('<h2 style="margin-bottom:8px">Smerter?</h2><p class="dim">Hvis du har smerter (ikke bare muskelømhed), så byt den øvelse, der gør ondt, og tal med Oliver eller din læge. Træn ikke igennem skarp smerte.</p><button class="btn block" onclick="closeModal()">Forstået</button>');
 }
 
 /* ── PLAN ── */
@@ -345,18 +342,17 @@ function renderMore() {
   var p = S.profile;
   return '<div class="card"><h2>Dine oplysninger</h2>' +
     '<label>Navn</label><input id="m-name" value="' + esc(p.name) + '">' +
-    '<label>Alder</label><input id="m-age" type="number" inputmode="numeric" value="' + esc(p.age) + '">' +
+    '<label>Fødselsdato</label><input id="m-birth" type="date" max="' + today() + '" value="' + esc(p.birth || '') + '">' +
     '<label>Højde (cm)</label><input id="m-h" type="number" inputmode="numeric" value="' + esc(p.heightCm) + '">' +
     '<label>Målvægt (kg)</label><input id="m-goal" type="text" inputmode="decimal" value="' + esc(p.goalKg == null ? '' : String(p.goalKg).replace('.', ',')) + '">' +
     '<button class="btn block" onclick="saveProfile()">Gem</button></div>' +
     '<div class="card"><h2>Sikkerhedskopi</h2><p class="dim">Dine data ligger kun på din telefon. Tag en kopi, før du skifter telefon eller rydder browserdata.</p><button class="btn ghost block" onclick="exportBackup()">Gem sikkerhedskopi</button><label>Gendan fra fil</label><input type="file" id="m-file" accept="application/json,.json" onchange="importBackup(this)"></div>' +
-    '<div class="card"><h2>Om programmet</h2><p class="dim">Programmet er almen træningsvejledning og erstatter ikke lægelig rådgivning. Kalorie- og proteintal er estimater. Stop ved brystsmerter, svimmelhed, usædvanlig åndenød eller skarp smerte.</p></div>' +
     '<div class="card"><h2>Nulstil</h2><p class="dim">Sletter alt og starter forfra. Det kan ikke fortrydes.</p><button class="btn danger block" onclick="resetAll()">Slet alle data</button></div>';
 }
 function saveProfile() {
-  var age = L.num(val('m-age')), h = L.num(val('m-h')), goal = val('m-goal').trim() === '' ? null : L.num(val('m-goal'));
-  if (!age || age < 18 || age > 90 || !h || h < 120 || h > 230) { toast('Tjek alder (18+) og højde.'); return; }
-  S.profile.name = val('m-name').trim().slice(0, 40) || 'Lars'; S.profile.age = age; S.profile.heightCm = h; S.profile.goalKg = goal;
+  var birth = val('m-birth'), age = L.isISO(birth) ? L.ageOf({ birth: birth }, today()) : null, h = L.num(val('m-h')), goal = val('m-goal').trim() === '' ? null : L.num(val('m-goal'));
+  if (!age || age < 18 || age > 90 || !h || h < 120 || h > 230) { toast('Tjek fødselsdato (18+) og højde.'); return; }
+  S.profile.name = val('m-name').trim().slice(0, 40) || 'Lars'; S.profile.birth = birth; S.profile.age = age; S.profile.heightCm = h; S.profile.goalKg = goal;
   save(); render(); toast('Gemt.');
 }
 function exportBackup() {
