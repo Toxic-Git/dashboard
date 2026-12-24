@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#101412">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Lars — Træning</title>
+<script src="lars-core.js"></script>
+<style>
+:root{
+  --bg:#101412; --surface:#171d1a; --surface2:#202823; --border:#2c362f;
+  --text:#e9efe9; --text-dim:#97a69b; --accent:#b7e35a; --on-accent:#101412;
+  --red:#e0675f; --green:#6cc287; --amber:#e5b45a;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{ background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; padding-bottom:calc(84px + env(safe-area-inset-bottom)); -webkit-tap-highlight-color:transparent; line-height:1.4; }
+h1,h2,h3{ font-weight:700; letter-spacing:.01em; }
+header{ padding:calc(14px + env(safe-area-inset-top)) 16px 12px; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--bg); z-index:10; }
+header .row{ max-width:640px; margin:0 auto; }
+header h1{ font-size:21px; color:var(--accent); }
+header .sub{ font-size:12px; color:var(--text-dim); margin-top:2px; }
+main{ max-width:640px; margin:0 auto; padding:14px 12px 20px; }
+.card{ background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:12px; }
+.card h2{ font-size:13px; color:var(--accent); text-transform:uppercase; letter-spacing:.07em; margin-bottom:8px; }
+.card h3{ font-size:17px; margin-bottom:4px; }
+.dim{ color:var(--text-dim); font-size:13px; line-height:1.5; }
+.big{ font-size:38px; font-weight:800; line-height:1; }
+.big small{ font-size:15px; color:var(--text-dim); font-weight:600; margin-left:4px; }
+.grid3{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px; }
+.stat{ background:var(--surface2); border-radius:10px; padding:10px 6px; text-align:center; }
+.stat b{ display:block; font-size:22px; }
+.stat span{ font-size:11px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.05em; }
+label{ display:block; font-size:12px; color:var(--text-dim); margin:10px 0 4px; }
+input,select,textarea{ width:100%; background:var(--surface2); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:11px; font:inherit; font-size:16px; }
+input[type=checkbox]{ width:auto; }
+.btn{ display:inline-block; background:var(--accent); color:var(--on-accent); border:0; border-radius:12px; padding:13px 18px; font:inherit; font-weight:700; font-size:15px; cursor:pointer; margin-top:12px; }
+.btn.block{ display:block; width:100%; text-align:center; }
+.btn.ghost{ background:var(--surface2); color:var(--text); border:1px solid var(--border); font-weight:600; }
+.btn.danger{ background:var(--red); color:#fff; }
+.btn.small{ padding:8px 12px; font-size:13px; margin-top:0; }
+.row2{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.note{ border-left:3px solid var(--border); padding:9px 11px; margin-top:8px; font-size:13px; line-height:1.5; background:var(--surface2); border-radius:0 10px 10px 0; }
+.note.warn{ border-color:var(--red); } .note.suggest{ border-color:var(--accent); } .note.info{ border-color:var(--amber); }
+.bar{ height:8px; background:var(--surface2); border-radius:4px; overflow:hidden; margin-top:8px; }
+.bar i{ display:block; height:100%; background:var(--accent); }
+.tabs{ position:fixed; left:0; right:0; bottom:0; background:var(--surface); border-top:1px solid var(--border); display:flex; z-index:20; padding-bottom:env(safe-area-inset-bottom); }
+.tabs button{ flex:1; background:none; border:0; color:var(--text-dim); padding:14px 4px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
+.tabs button.on{ color:var(--accent); box-shadow:inset 0 2px 0 var(--accent); }
+.hidden{ display:none !important; }
+.ex{ border-top:1px solid var(--border); padding-top:12px; margin-top:12px; }
+.ex:first-child{ border-top:0; padding-top:0; margin-top:0; }
+.ex-h{ display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+.ex-h b{ font-size:16px; }
+.tag{ font-size:11px; padding:2px 8px; border-radius:99px; background:var(--surface2); color:var(--text-dim); white-space:nowrap; }
+.tag.up{ background:var(--accent); color:var(--on-accent); font-weight:700; }
+.setrow{ display:grid; grid-template-columns:28px 1fr 1fr 48px; gap:8px; align-items:center; margin-top:8px; }
+.setrow .n{ color:var(--text-dim); font-size:13px; text-align:center; }
+.setrow input{ padding:9px; text-align:center; }
+.chk{ height:44px; border-radius:10px; border:1px solid var(--border); background:var(--surface2); color:var(--text-dim); font-size:20px; cursor:pointer; }
+.chk.on{ background:var(--accent); color:var(--on-accent); border-color:var(--accent); font-weight:800; }
+.setrow.done input{ opacity:.7; }
+.colh{ display:grid; grid-template-columns:28px 1fr 1fr 48px; gap:8px; margin-top:8px; font-size:11px; color:var(--text-dim); text-align:center; text-transform:uppercase; letter-spacing:.05em; }
+.rest{ position:fixed; left:12px; right:12px; bottom:calc(70px + env(safe-area-inset-bottom)); background:var(--accent); color:var(--on-accent); border-radius:14px; padding:12px 16px; z-index:25; display:flex; justify-content:space-between; align-items:center; font-weight:700; max-width:616px; margin:0 auto; }
+.rest button{ background:var(--on-accent); color:var(--accent); border:0; border-radius:10px; padding:8px 12px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+.toast{ position:fixed; left:50%; transform:translateX(-50%); bottom:calc(150px + env(safe-area-inset-bottom)); background:var(--surface2); border:1px solid var(--border); padding:10px 14px; border-radius:10px; font-size:13px; z-index:40; max-width:90%; }
+.modal{ position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:50; display:flex; align-items:flex-end; justify-content:center; }
+.modal .sheet{ background:var(--surface); border:1px solid var(--border); border-radius:18px 18px 0 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom)); width:100%; max-width:640px; max-height:88vh; overflow:auto; }
+pre{ white-space:pre-wrap; word-break:break-word; font:13px/1.5 ui-monospace,Menlo,Consolas,monospace; background:var(--surface2); padding:12px; border-radius:10px; margin-top:8px; }
+.road{ display:flex; gap:6px; margin-top:8px; }
+.road div{ flex:1; background:var(--surface2); border-radius:10px; padding:10px 6px; text-align:center; font-size:12px; color:var(--text-dim); border:1px solid transparent; }
+.road div.on{ border-color:var(--accent); color:var(--text); }
+.road div.past{ opacity:.55; }
+ul.plain{ list-style:none; }
+ul.plain li{ padding:7px 0; border-bottom:1px solid var(--border); font-size:14px; display:flex; justify-content:space-between; gap:8px; }
+</style>
+</head>
+<body>
+<header><div class="row"><h1 id="hdr-title">Lars</h1><div class="sub" id="hdr-sub"></div></div></header>
+<main id="main"></main>
+<nav class="tabs" role="tablist" aria-label="Menu" id="tabs">
+  <button id="tab-today" role="tab" onclick="setTab('today')">I dag</button>
+  <button id="tab-body" role="tab" onclick="setTab('body')">Krop</button>
+  <button id="tab-plan" role="tab" onclick="setTab('plan')">Plan</button>
+  <button id="tab-more" role="tab" onclick="setTab('more')">Mere</button>
+</nav>
+<div id="rest" class="rest hidden" role="timer"><span id="rest-t">Pause</span><button onclick="skipRest()">Spring over</button></div>
+<div id="toast" class="toast hidden" role="status"></div>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"></div>
+<script>
+var L = window.LarsCore;
+var KEY = 'lars_state', DKEY = 'lars_draft';
+var S = null;          // gemt tilstand
+var W = null;          // igangværende pas (kladde)
+var tab = 'today';
+var restTimer = null, restEnd = 0, toastTimer = null;
+var MONTHS = ['jan.', 'feb.', 'mar.', 'apr.', 'maj', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.'];
+
+function today() { return L.toISO(new Date()); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function $(id) { return document.getElementById(id); }
+function dk(iso) { var p = String(iso).split('-'); return parseInt(p[2], 10) + '. ' + MONTHS[parseInt(p[1], 10) - 1]; }
+function fm(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }
+function val(id) { var e = $(id); return e ? e.value : ''; }
+
+function load() {
+  try { S = L.normalize(JSON.parse(localStorage.getItem(KEY))); } catch (e) { S = null; }
+  try { W = JSON.parse(localStorage.getItem(DKEY)); } catch (e) { W = null; }
+  var okDraft = W && S && W.session && Array.isArray(W.session.exercises) && Array.isArray(W.rows) && W.rows.length === W.session.exercises.length && L.isISO(W.date) && W.session.seq === S.program.seq && W.session.block === S.program.block && Date.now() - (W.started || 0) < 14 * 3600 * 1000;
+  if (!okDraft) { W = null; try { localStorage.removeItem(DKEY); } catch (e) {} }
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Kunne ikke gemme. Er lageret fuldt, eller er privat tilstand slået til?'); } }
+function saveDraft() { try { if (W) localStorage.setItem(DKEY, JSON.stringify(W)); else localStorage.removeItem(DKEY); } catch (e) {} }
+
+function toast(msg) {
+  var t = $('toast'); if (!t) return; t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.add('hidden'); }, 3200);
+}
+function openModal(html) { var m = $('modal'); if (!m) return; m.innerHTML = '<div class="sheet">' + html + '</div>'; m.classList.remove('hidden'); }
+function closeModal() { var m = $('modal'); if (m) { m.classList.add('hidden'); m.innerHTML = ''; } }
+
+/* ── hvile-timer ── */
+function startRest(sec) {
+  restEnd = Date.now() + sec * 1000; var box = $('rest'); if (box) box.classList.remove('hidden');
+  clearInterval(restTimer); tickRest(); restTimer = setInterval(tickRest, 500);
+}
+function tickRest() {
+  var left = Math.ceil((restEnd - Date.now()) / 1000), t = $('rest-t');
+  if (left <= 0) { skipRest(); try { if (navigator.vibrate) navigator.vibrate(250); } catch (e) {} toast('Pausen er slut: næste sæt'); return; }
+  if (t) t.textContent = 'Pause ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+}
+function skipRest() { clearInterval(restTimer); restTimer = null; var box = $('rest'); if (box) box.classList.add('hidden'); }
+
+/* ── navigation ── */
+function setTab(t) { tab = t; render(); window.scrollTo(0, 0); }
+function render() {
+  var main = $('main'), nav = $('tabs'); if (!main) return;
+  if (!S) { nav.classList.add('hidden'); $('hdr-title').textContent = 'Velkommen'; $('hdr-sub').textContent = 'Dit træningsprogram'; main.innerHTML = renderOnboarding(); return; }
+  nav.classList.remove('hidden');
+  ['today', 'body', 'plan', 'more'].forEach(function (k) { var b = $('tab-' + k); if (b) { b.classList.toggle('on', k === tab); b.setAttribute('aria-selected', k === tab ? 'true' : 'false'); } });
+  var info = L.blockInfo(S, today());
+  $('hdr-title').textContent = W && tab === 'today' ? W.session.label : { today: 'I dag', body: 'Krop', plan: 'Plan', more: 'Mere' }[tab];
+  $('hdr-sub').textContent = info.def.label + ' · uge ' + (info.weeksIn + 1);
+  if (tab === 'today') main.innerHTML = W ? renderWorkout() : renderToday();
+  else if (tab === 'body') main.innerHTML = renderBody();
+  else if (tab === 'plan') main.innerHTML = renderPlan();
+  else main.innerHTML = renderMore();
+}
+
+/* ── førstegangs-opsætning ── */
+function renderOnboarding() {
+  return '<div class="card"><h2>Kom i gang</h2><p class="dim">Programmet er bygget til at hjælpe dig med at tabe dig og bevare (og gerne bygge lidt) muskler. Du træner efter et fast program, og appen fortæller dig præcis, hvad du skal løfte næste gang.</p>' +
+    '<label>Dit navn</label><input id="ob-name" value="Lars" autocomplete="off">' +
+    '<label>Alder (år)</label><input id="ob-age" type="number" inputmode="numeric" min="18" max="90">' +
+    '<label>Højde (cm)</label><input id="ob-h" type="number" inputmode="numeric" min="120" max="230">' +
+    '<label>Vægt i dag (kg)</label><input id="ob-kg" type="text" inputmode="decimal" placeholder="fx 105,5">' +
+    '<label>Målvægt (kg, valgfri)</label><input id="ob-goal" type="text" inputmode="decimal">' +
+    '<label>Cirka hvor mange skridt går du på en normal dag? (valgfri, kig i telefonens sundhedsapp)</label><input id="ob-steps" type="number" inputmode="numeric" placeholder="fx 5000">' +
+    '<label>Har du hjertesygdom, forhøjet blodtryk, diabetes, alvorlige led- eller rygproblemer, eller tager du medicin, der påvirker puls eller blodtryk?</label>' +
+    '<select id="ob-q" onchange="obToggle()"><option value="">Vælg…</option><option value="nej">Nej</option><option value="ja">Ja</option></select>' +
+    '<div id="ob-doc" class="hidden"><div class="note warn">Så skal du tale med din læge, før du starter. Programmet her er almen vejledning og erstatter ikke lægelig rådgivning.</div><label><input type="checkbox" id="ob-ok"> Min læge har sagt, at det er i orden at træne</label></div>' +
+    '<p class="dim" style="margin-top:12px">Stop og søg læge, hvis du får brystsmerter, svimmelhed eller usædvanlig åndenød under træning.</p>' +
+    '<button class="btn block" onclick="finishOnboarding()">Start programmet</button></div>';
+}
+function obToggle() { var d = $('ob-doc'); if (d) d.classList.toggle('hidden', val('ob-q') !== 'ja'); }
+function finishOnboarding() {
+  var age = L.num(val('ob-age')), h = L.num(val('ob-h')), kg = L.num(val('ob-kg'));
+  if (!age || age < 18 || age > 90) { toast('Programmet er til voksne (18+). Skriv din alder.'); return; }
+  if (!h || h < 120 || h > 230) { toast('Skriv din højde i cm.'); return; }
+  if (!kg || kg < 40 || kg > 300) { toast('Skriv din vægt i kg.'); return; }
+  var goal = L.num(val('ob-goal')); if (goal !== null && (goal < 40 || goal >= kg)) { toast('Målvægten skal være lavere end din vægt i dag.'); return; }
+  var q = val('ob-q'); if (!q) { toast('Svar på spørgsmålet om helbred.'); return; }
+  if (q === 'ja' && !($('ob-ok') && $('ob-ok').checked)) { toast('Tal med din læge først, og sæt flueben, når du har fået grønt lys.'); return; }
+  S = L.emptyState(today(), { name: val('ob-name').trim() || 'Lars', age: age, heightCm: h, startKg: kg, goalKg: goal, baseSteps: L.num(val('ob-steps')) });
+  save(); tab = 'today'; render();
+  var bmi = kg / Math.pow(h / 100, 2);
+  if (bmi >= 30) openModal('<h2 style="margin-bottom:8px">Start roligt</h2><p class="dim">Med din kropsvægt belastes led og ryg ekstra de første uger. Derfor: gå hellere end at løbe, vælg maskinøvelser (fx Benpres, Brystpres), hvis noget føles ømt, og tryk Byt øvelse. Muskelømhed er normalt, skarp smerte er det ikke. Det er en god idé at nævne programmet for din læge ved næste kontrol.</p><button class="btn block" onclick="closeModal()">Forstået</button>');
+}
+
+/* ── I DAG ── */
+function renderToday() {
+  var t = today(), info = L.blockInfo(S, t), h = '';
+  if (info.due) h += renderDue(info);
+  var ses = L.buildSession(S, t), wk = L.sessionsThisWeek(S, t), target = info.def.perWeek, locked = !!(info.due && info.due.forced);
+  h += '<div class="card"><h2>Næste pas</h2><h3>' + esc(ses.label) + '</h3><div class="dim">ca. ' + ses.minutes + ' min · ' + ses.exercises.length + ' øvelser</div>';
+  if (ses.deload) h += '<div class="note info">Let uge: samme vægte, et sæt mindre pr. øvelse, og stop med 4 gentagelser til gode. Kroppen bygger sig op i hvile.</div>';
+  else if (ses.onboarding) h += '<div class="note info">De første to uger handler om teknik. Find en vægt, hvor du kan lave alle gentagelser med 3 til gode. Det må ikke være hårdt endnu.</div>';
+  if (ses.comeback) h += '<div class="note info">Du har holdt pause, så vægtene er sat ca. 10-20 % ned. Du er hurtigt tilbage.</div>';
+  h += '<ul class="plain" style="margin-top:8px">' + ses.exercises.map(function (e) { return '<li><span>' + esc(e.name) + '</span><span class="dim">' + e.target.sets + ' × ' + e.target.lo + '–' + e.target.hi + (e.unit === 'sek' ? ' sek' : '') + '</span></li>'; }).join('') + '</ul>';
+  h += locked ? '<div class="note warn">Skift program ovenfor, før du træner videre.</div></div>' : '<button class="btn block" onclick="startWorkout()">Start træning</button></div>';
+  var cw = L.cardioThisWeek(S, t), cm = info.def.cardioMin, steps = L.stepGoal(S, t);
+  h += '<div class="card"><h2>Denne uge</h2><div class="grid3"><div class="stat"><b>' + wk + '/' + target + '</b><span>Pas</span></div><div class="stat"><b>' + cw + '</b><span>Min. cardio af ' + cm + '</span></div><div class="stat"><b>' + steps.toLocaleString('da-DK') + '</b><span>Skridtmål/dag</span></div></div>';
+  h += '<div class="bar"><i style="width:' + Math.min(100, Math.round(wk / target * 100)) + '%"></i></div>';
+  h += '<p class="dim" style="margin-top:8px">Cardio = rolig gåtur, cykling eller skråt løbebånd, hvor du stadig kan snakke. Skridt og cardio er det, der skaber fedttabet sammen med maden. Træningen bevarer musklerne.</p>';
+  h += '<button class="btn ghost small" style="margin-top:10px" onclick="logCardio()">+ Log cardio</button></div>';
+  var nut = L.nutrition(S.profile, (L.trend(S.weights, t) || {}).latest, S.kcalAdj);
+  if (nut) h += '<div class="card"><h2>Mad i dag (estimat)</h2><div class="grid3"><div class="stat"><b>' + nut.kcal + '</b><span>kcal</span></div><div class="stat"><b>' + nut.protein + '</b><span>g protein</span></div><div class="stat"><b>' + nut.carbs + '</b><span>g kulhydrat</span></div></div><p class="dim" style="margin-top:8px">Protein er vigtigst: det mætter og beskytter musklerne, mens du taber dig.</p></div>';
+  if (L.weighDue(S, t)) h += '<div class="card"><h2>Vejning</h2><p class="dim">Det er tid til at veje dig (samme tidspunkt, fx morgen efter toilet).</p><button class="btn ghost small" style="margin-top:8px" onclick="setTab(\'body\')">Gå til vejning</button></div>';
+  if (L.checkinDue(S, t)) h += '<div class="card"><h2>Ugetjek</h2><p class="dim">Fortæl hvordan ugen gik: energi, led og skridt. Det tager 20 sekunder.</p><button class="btn ghost small" style="margin-top:8px" onclick="setTab(\'body\')">Udfyld ugetjek</button></div>';
+  return h;
+}
+function renderDue(info) {
+  var d = info.due, next = info.restart ? 'starte forfra på Fuldkrop' : 'skifte til ' + L.BLOCKS[info.nextBlock].label;
+  var h = '<div class="card" style="border-color:var(--accent)"><h2>' + (d.forced ? 'Tid til nyt program' : 'Valg: ' + d.month + ' måneder gået') + '</h2>';
+  if (d.forced) h += '<p class="dim">Du har kørt ' + esc(info.def.label) + ' i 9 måneder. Nu er det tid til at ' + next + '. Skiftet er fast, så kroppen får nye stimuli.</p><button class="btn block" onclick="doDecide(\'next\')">Skift nu og send status</button>';
+  else h += '<p class="dim">Du har kørt ' + esc(info.def.label) + ' i ' + d.month + ' måneder. Du kan vælge at ' + next + ', eller blive i blokken tre måneder mere, hvis du stadig udvikler dig og trives.</p><button class="btn block" onclick="doDecide(\'next\')">Skift: ' + (info.restart ? 'start forfra' : esc(L.BLOCKS[info.nextBlock].label)) + '</button><button class="btn ghost block" onclick="doDecide(\'stay\')">Bliv i ' + esc(info.def.label) + ' tre måneder mere</button>';
+  return h + '<p class="dim" style="margin-top:8px">Bagefter får du en færdig statusbesked, du kan sende til Oliver, så I kan tilpasse programmet.</p></div>';
+}
+function doDecide(choice) {
+  var res = L.decide(S, choice, today()); if (!res) { toast('Der er ikke noget valg lige nu.'); return; }
+  S = res.state; save(); render(); showReport(res.report, res.stayed ? 'Du bliver i blokken' : 'Nyt program fra i dag');
+}
+
+/* ── træning ── */
+function makeRows(ex) {
+  var rows = [], kg = ex.target.kg === null ? '' : String(ex.target.kg).replace('.', ',');
+  for (var i = 0; i < ex.target.sets; i++) rows.push({ kg: ex.bw ? '0' : kg, reps: '', done: false });
+  return rows;
+}
+function startWorkout() {
+  var due = L.blockInfo(S, today()).due; if (due && due.forced) { toast('Skift program først.'); return; }
+  var ses = L.buildSession(S, today());
+  W = { date: today(), started: Date.now(), session: ses, rows: ses.exercises.map(makeRows), feel: 3, note: '', swap: -1 };
+  saveDraft(); render(); window.scrollTo(0, 0);
+}
+function altsOf(ex) { return (ex.alts || []).filter(function (a) { return L.EX[a]; }); }
+function repsLabel(ex) { return ex.unit === 'sek' ? 'sek' : 'reps'; }
+function kgLabel(ex) { return ex.bw ? '' : (ex.ld === 'hantel' ? 'kg pr. hantel' : 'kg'); }
+function targetText(ex) {
+  var t = ex.target, s = t.sets + ' × ' + t.lo + '–' + t.hi + (ex.unit === 'sek' ? ' sek' : '');
+  if (t.first) return s + ' · første gang: find en vægt, hvor du har 3 gentagelser til gode';
+  var last = t.last ? 'Sidst: ' + (ex.bw ? '' : fm(Math.max.apply(null, t.last.sets.map(function (x) { return x.kg; }))) + ' kg × ') + t.last.sets.map(function (x) { return x.reps; }).join(', ') : '';
+  var now = t.deload ? 'Let uge: ' + fm(t.kg || 0) + ' kg' : (ex.bw ? 'I dag: ' + t.reps + (ex.unit === 'sek' ? ' sek' : ' reps') : 'I dag: ' + fm(t.kg) + ' kg × ' + t.reps);
+  return s + ' · ' + last + ' · ' + now;
+}
+function renderWorkout() {
+  var ses = W.session, h = '';
+  if (ses.deload) h += '<div class="note info">Let uge: stop med ca. 4 gentagelser til gode, og lad være med at øge vægten.</div>';
+  h += '<div class="card"><div class="dim" style="margin-bottom:6px">Varm op: 5 min rolig gang eller cykel, og 1-2 lette sæt af første øvelse.</div>';
+  ses.exercises.forEach(function (ex, i) {
+    var t = ex.target, up = t.up ? '<span class="tag up">Op i vægt</span>' : (t.down ? '<span class="tag">Lidt ned</span>' : '');
+    h += '<div class="ex"><div class="ex-h"><b>' + esc(ex.name) + '</b>' + up + '</div><div class="dim">' + esc(targetText(ex)) + '</div><div class="dim" style="font-size:12px">' + esc(ex.cue) + '</div>';
+    h += '<div class="colh"><span>#</span><span>' + esc(kgLabel(ex) || '–') + '</span><span>' + repsLabel(ex) + '</span><span></span></div>';
+    W.rows[i].forEach(function (r, j) {
+      h += '<div class="setrow' + (r.done ? ' done' : '') + '"><span class="n">' + (j + 1) + '</span>' +
+        '<input type="text" inputmode="decimal" value="' + esc(r.kg) + '" ' + (ex.bw ? 'disabled' : '') + ' oninput="setCell(' + i + ',' + j + ',\'kg\',this.value)" aria-label="Vægt sæt ' + (j + 1) + '">' +
+        '<input type="text" inputmode="numeric" value="' + esc(r.reps) + '" placeholder="' + t.reps + '" oninput="setCell(' + i + ',' + j + ',\'reps\',this.value)" aria-label="Gentagelser sæt ' + (j + 1) + '">' +
+        '<button class="chk' + (r.done ? ' on' : '') + '" onclick="toggleSet(' + i + ',' + j + ')" aria-label="Sæt ' + (j + 1) + ' færdigt">' + (r.done ? '✓' : '') + '</button></div>';
+    });
+    h += '<div class="row2" style="margin-top:8px"><button class="btn ghost small" onclick="addSet(' + i + ')">+ Sæt</button>' + (altsOf(ex).length ? '<button class="btn ghost small" onclick="toggleSwap(' + i + ')">Byt øvelse</button>' : '') + '</div>';
+    if (W.swap === i) h += '<div class="note suggest">Passer øvelsen ikke (maskine optaget, ondt et sted)? Vælg en erstatning:<div class="row2" style="margin-top:8px">' + altsOf(ex).map(function (a) { return '<button class="btn ghost small" onclick="doSwap(' + i + ',\'' + a + '\')">' + esc(L.EX[a].name) + '</button>'; }).join('') + '</div></div>';
+    h += '</div>';
+  });
+  h += '</div><div class="card"><h2>Afslut</h2><label>Hvor hårdt føltes passet? (1 let – 5 meget hårdt)</label><select id="w-feel" onchange="setMeta()">' + [1, 2, 3, 4, 5].map(function (n) { return '<option value="' + n + '"' + (W.feel === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select>' +
+    '<label>Note (smerter, noget der var svært, osv.)</label><textarea id="w-note" rows="2" oninput="setMeta()">' + esc(W.note) + '</textarea>' +
+    '<button class="btn block" onclick="finishWorkout()">Afslut træning</button><button class="btn ghost block" onclick="discardWorkout()">Drop dette pas</button></div>';
+  return h;
+}
+function setCell(i, j, f, v) { if (W && W.rows[i] && W.rows[i][j]) { W.rows[i][j][f] = v; saveDraft(); } }
+function setMeta() { if (!W) return; W.feel = parseInt(val('w-feel'), 10) || 3; W.note = val('w-note').slice(0, 300); saveDraft(); }
+function keepScroll(fn) { var y = window.scrollY; fn(); window.scrollTo(0, y); }
+function toggleSet(i, j) {
+  var r = W.rows[i][j], ex = W.session.exercises[i];
+  if (!r.done) {
+    if (!ex.bw && L.num(r.kg) === null) { toast('Skriv først vægten.'); return; }
+    if (!(L.num(r.reps) > 0)) r.reps = String(ex.target.reps);
+    r.done = true; startRest(ex.rest);
+  } else r.done = false;
+  saveDraft(); keepScroll(render);
+}
+function addSet(i) { var rs = W.rows[i], last = rs[rs.length - 1]; rs.push({ kg: last ? last.kg : '', reps: '', done: false }); saveDraft(); keepScroll(render); }
+function toggleSwap(i) { W.swap = W.swap === i ? -1 : i; keepScroll(render); }
+function doSwap(i, altId) {
+  if (!L.EX[altId]) return;
+  if (W.rows[i].some(function (r) { return r.done; })) { toast('Du er i gang med øvelsen. Byt før første sæt.'); return; }
+  S.subs[W.session.exercises[i].specId] = altId; save();
+  var ns = L.buildSession(S, W.date); W.session.exercises[i] = ns.exercises[i]; W.rows[i] = makeRows(ns.exercises[i]); W.swap = -1; saveDraft(); keepScroll(render);
+  toast('Skiftet til ' + L.EX[altId].name + '. Det gælder fremover.');
+}
+function finishWorkout() {
+  setMeta(); var entries = {}, any = false;
+  W.session.exercises.forEach(function (ex, i) {
+    var sets = W.rows[i].filter(function (r) { return r.done && L.num(r.reps) > 0; }).map(function (r) { return { kg: ex.bw ? 0 : L.num(r.kg), reps: L.num(r.reps) }; });
+    if (sets.length) { entries[ex.id] = (entries[ex.id] || []).concat(sets); any = true; }
+  });
+  if (!any) { toast('Ingen sæt er afkrydset endnu.'); return; }
+  var prs = L.prs(S, entries), minutes = Math.round((Date.now() - W.started) / 60000);
+  var ns = L.saveSession(S, W.session, entries, { feel: W.feel, note: W.note, min: minutes }, W.date);
+  if (!ns) { toast('Kunne ikke gemme passet.'); return; }
+  S = ns; save(); W = null; saveDraft(); skipRest(); render();
+  var vol = 0; Object.keys(entries).forEach(function (id) { entries[id].forEach(function (s) { vol += s.kg * s.reps; }); });
+  openModal('<h2 style="margin-bottom:8px">Flot arbejde!</h2><p class="dim">' + Object.keys(entries).length + ' øvelser · ' + minutes + ' min' + (vol ? ' · ' + Math.round(vol).toLocaleString('da-DK') + ' kg løftet i alt' : '') + '</p>' +
+    (prs.length ? '<div class="note suggest"><b>Ny rekord:</b><br>' + prs.map(function (p) { return esc(p.name) + ': ' + fm(p.kg) + ' kg (før ' + fm(p.prev) + ')'; }).join('<br>') + '</div>' : '') +
+    '<p class="dim" style="margin-top:10px">Husk protein og vand i dag. Næste gang ligger målene klar.</p><button class="btn block" onclick="closeModal()">Luk</button>');
+}
+function discardWorkout() { if (!confirm('Droppe dette pas? Det du har skrevet, bliver slettet.')) return; W = null; saveDraft(); skipRest(); render(); }
+function logCardio() {
+  openModal('<h2 style="margin-bottom:8px">Log cardio</h2><label>Minutter</label><input id="c-min" type="number" inputmode="numeric" min="5" max="300" placeholder="fx 30"><button class="btn block" onclick="saveCardio()">Gem</button><button class="btn ghost block" onclick="closeModal()">Annullér</button>');
+}
+function saveCardio() {
+  var ns = L.addCardio(S, val('c-min'), today()); if (!ns) { toast('Skriv minutter mellem 5 og 300.'); return; }
+  S = ns; save(); closeModal(); render(); toast('Cardio gemt.');
+}
+
+/* ── KROP ── */
+function renderBody() {
+  var t = today(), tr = L.trend(S.weights, t), adj = L.adjustment(S, t), nut = L.nutrition(S.profile, tr ? tr.latest : null, S.kcalAdj), h = '';
+  h += '<div class="card"><h2>Vejning</h2><div class="row2"><input id="b-kg" type="text" inputmode="decimal" placeholder="Vægt i kg" style="flex:1"><button class="btn small" style="margin-top:0" onclick="saveWeight()">Gem</button></div>';
+  if (tr) h += '<div class="grid3"><div class="stat"><b>' + fm(tr.latest) + '</b><span>Seneste kg</span></div><div class="stat"><b>' + fm(tr.latest - tr.first) + '</b><span>Siden start</span></div><div class="stat"><b>' + (tr.rateKg === null ? '–' : fm(tr.rateKg)) + '</b><span>kg pr. uge</span></div></div>';
+  h += '<p class="dim" style="margin-top:8px">Vægten svinger op til 1-2 kg fra dag til dag. Se på tendensen over uger, ikke enkelte dage. Mål: ca. 0,5-1 % af kropsvægten pr. uge.</p></div>';
+  h += '<div class="card"><h2>Vurdering</h2><div class="note ' + (adj.kind === 'ok' || adj.kind === 'goal' ? 'suggest' : 'info') + '">' + esc(adj.text) + '</div>';
+  if (adj.delta) h += '<div class="row2"><button class="btn small" style="margin-top:10px" onclick="applyAdj(' + adj.delta + ')">Brug forslaget (' + (adj.delta > 0 ? '+' : '') + adj.delta + ' kcal)</button></div>';
+  h += '</div>';
+  if (nut) h += '<div class="card"><h2>Dit mål pr. dag (estimat)</h2><div class="grid3"><div class="stat"><b>' + nut.kcal + '</b><span>kcal</span></div><div class="stat"><b>' + nut.protein + '</b><span>g protein</span></div><div class="stat"><b>' + L.stepGoal(S, t).toLocaleString('da-DK') + '</b><span>skridt</span></div></div><p class="dim" style="margin-top:8px">Vedligehold ca. ' + nut.tdee + ' kcal; du spiser ca. ' + nut.deficit + ' under (justeret ' + (S.kcalAdj > 0 ? '+' : '') + S.kcalAdj + '). Fedt ca. ' + nut.fat + ' g, kulhydrat ca. ' + nut.carbs + ' g. Det er et skøn: vægttendensen over 3 uger viser, om det passer.</p></div>';
+  var due = L.checkinDue(S, t);
+  h += '<div class="card"><h2>Ugetjek' + (due ? ' (er klar)' : '') + '</h2>' +
+    '<label>Energi (1 lav – 5 høj)</label><select id="ci-e">' + [1, 2, 3, 4, 5].map(function (n) { return '<option value="' + n + '"' + (n === 3 ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select>' +
+    '<label>Led og ryg</label><select id="ci-j"><option value="0">Ingen gener</option><option value="1">Lidt ømme</option><option value="2">Smerter</option></select>' +
+    '<label>Hvor mange dage nåede du skridtmålet? (0-7)</label><input id="ci-s" type="number" inputmode="numeric" min="0" max="7" value="3">' +
+    '<label>Noter (hvad gik skidt? hvad var svært?)</label><textarea id="ci-n" rows="2"></textarea><button class="btn block" onclick="saveCheckin()">Gem ugetjek</button></div>';
+  h += '<div class="card"><h2>Vejninger</h2><ul class="plain">' + S.weights.slice().reverse().slice(0, 12).map(function (w) { return '<li><span>' + dk(w.date) + '</span><b>' + fm(w.kg) + ' kg</b></li>'; }).join('') + '</ul></div>';
+  return h;
+}
+function saveWeight() {
+  var ns = L.addWeight(S, val('b-kg'), today()); if (!ns) { toast('Skriv din vægt i kg (30-300).'); return; }
+  S = ns; save(); render(); toast('Vægt gemt.');
+}
+function applyAdj(d) { S = L.applyAdjustment(S, d, today()); save(); render(); toast('Mål justeret.'); }
+function saveCheckin() {
+  S = L.addCheckin(S, { energy: val('ci-e'), joints: val('ci-j'), stepDays: val('ci-s'), note: val('ci-n') }, today()); save(); render(); toast('Ugetjek gemt.');
+  if (S.checkins.length && S.checkins[S.checkins.length - 1].joints === 2) openModal('<h2 style="margin-bottom:8px">Smerter?</h2><p class="dim">Hvis du har smerter (ikke bare muskelømhed), så byt den øvelse, der gør ondt, og tal med Oliver eller din læge. Træn ikke igennem skarp smerte.</p><button class="btn block" onclick="closeModal()">Forstået</button>');
+}
+
+/* ── PLAN ── */
+function renderPlan() {
+  var t = today(), info = L.blockInfo(S, t), p = S.program, h = '';
+  var idx = L.ORDER.indexOf(p.block);
+  h += '<div class="card"><h2>Rejsen</h2><div class="road">' + L.ORDER.map(function (k, i) { return '<div class="' + (i === idx ? 'on' : (i < idx ? 'past' : '')) + '"><b>' + esc(L.BLOCKS[k].label) + '</b><br>' + L.BLOCKS[k].perWeek + ' pas/uge</div>'; }).join('') + '</div>';
+  h += '<p class="dim" style="margin-top:10px">' + esc(info.def.intro) + '</p>';
+  h += '<p class="dim" style="margin-top:8px">Hver blok varer mindst 3 måneder. Ved 3 og 6 måneder vælger du selv, om du skifter eller bliver. Ved 9 måneder skifter du. Efter Push/Pull/Ben starter du forfra på Fuldkrop, med de vægte du har bygget.</p>';
+  h += '<p class="dim" style="margin-top:8px"><b>Nu:</b> dag ' + (info.days + 1) + ' i blokken' + (info.daysToNext === null ? '' : ', næste valg om ' + info.daysToNext + ' dage') + '.</p></div>';
+  h += '<div class="card"><h2>Pas i ' + esc(info.def.label) + '</h2>' + info.def.days.map(function (d) { return '<h3 style="margin-top:10px">' + esc(d.label) + '</h3><div class="dim">' + d.ex.map(function (s) { return esc((L.EX[S.subs[s.id] || s.id]).name) + ' ' + s.sets + '×' + s.lo + '–' + s.hi; }).join(' · ') + '</div>'; }).join('') + '</div>';
+  h += '<div class="card"><h2>Sådan progredierer du</h2><p class="dim">Hver øvelse har et gentagelses-interval (fx 8–12). Når du klarer øverste tal i alle sæt, går vægten op næste gang, og du starter forfra ved det nederste tal. Klarer du under det nederste tal to pas i træk, går vægten lidt ned. Hver 4. uge er en let uge. Stop altid med 1-3 gentagelser til gode, ikke til total udmattelse.</p></div>';
+  if (S.blocks.length) h += '<div class="card"><h2>Tidligere blokke</h2><ul class="plain">' + S.blocks.slice().reverse().map(function (b) { return '<li><span>' + esc(L.BLOCKS[b.block].label) + '</span><span class="dim">' + dk(b.start) + ' – ' + dk(b.end) + ' · ' + b.sessions + ' pas</span></li>'; }).join('') + '</ul></div>';
+  h += '<div class="card"><h2>Besked til Oliver</h2><p class="dim">Send en status når som helst, fx hvis noget er svært, eller du vil have programmet tilpasset.</p><button class="btn block" onclick="statusNow()">Lav statusbesked</button></div>';
+  return h;
+}
+function statusNow() { showReport(L.buildReport(S, today(), 'Almindelig status'), 'Statusbesked'); }
+
+/* ── besked ── */
+var lastReport = '';
+function showReport(text, title) {
+  lastReport = text;
+  var to = S && S.profile.sendTo ? esc(S.profile.sendTo) : '';
+  openModal('<h2 style="margin-bottom:6px">' + esc(title || 'Statusbesked') + '</h2><p class="dim">Tjek teksten, og send den til Oliver. Du kan skrive til den, før du sender.</p><textarea id="rep-t" rows="12" style="margin-top:8px;font-size:13px">' + esc(text) + '</textarea>' +
+    '<button class="btn block" onclick="sendReport()">' + (to ? 'Send til ' + to : 'Send (vælg app)') + '</button><button class="btn ghost block" onclick="copyReport()">Kopiér teksten</button><button class="btn ghost block" onclick="closeModal()">Luk</button>');
+}
+function sendReport() {
+  var text = val('rep-t') || lastReport, to = S && S.profile.sendTo ? S.profile.sendTo.trim() : '';
+  if (to && /@/.test(to)) { location.href = 'mailto:' + encodeURIComponent(to) + '?subject=' + encodeURIComponent('Status fra ' + S.profile.name) + '&body=' + encodeURIComponent(text); return; }
+  if (to && /^[+\d][\d\s\-]{5,}$/.test(to)) { location.href = 'sms:' + to.replace(/[^\d+]/g, '') + '?body=' + encodeURIComponent(text); return; }
+  if (navigator.share) { navigator.share({ text: text }).catch(function () {}); return; }
+  copyReport();
+}
+function copyReport() {
+  var text = val('rep-t') || lastReport;
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast('Teksten er kopieret. Indsæt den i en besked.'); }, function () { toast('Kunne ikke kopiere. Markér teksten og kopiér selv.'); });
+  else toast('Markér teksten og kopiér selv.');
+}
+
+/* ── MERE ── */
+function renderMore() {
+  var p = S.profile;
+  return '<div class="card"><h2>Dine oplysninger</h2>' +
+    '<label>Navn</label><input id="m-name" value="' + esc(p.name) + '">' +
+    '<label>Alder</label><input id="m-age" type="number" inputmode="numeric" value="' + esc(p.age) + '">' +
+    '<label>Højde (cm)</label><input id="m-h" type="number" inputmode="numeric" value="' + esc(p.heightCm) + '">' +
+    '<label>Målvægt (kg)</label><input id="m-goal" type="text" inputmode="decimal" value="' + esc(p.goalKg == null ? '' : String(p.goalKg).replace('.', ',')) + '">' +
+    '<label>Send statusbeskeder til (mobilnummer eller e-mail, fra Oliver)</label><input id="m-to" value="' + esc(p.sendTo) + '" placeholder="fx 12 34 56 78">' +
+    '<button class="btn block" onclick="saveProfile()">Gem</button></div>' +
+    '<div class="card"><h2>Sikkerhedskopi</h2><p class="dim">Dine data ligger kun på din telefon. Tag en kopi, før du skifter telefon eller rydder browserdata.</p><button class="btn ghost block" onclick="exportBackup()">Gem sikkerhedskopi</button><label>Gendan fra fil</label><input type="file" id="m-file" accept="application/json,.json" onchange="importBackup(this)"></div>' +
+    '<div class="card"><h2>Om programmet</h2><p class="dim">Programmet er almen træningsvejledning og erstatter ikke lægelig rådgivning. Kalorie- og proteintal er estimater. Stop ved brystsmerter, svimmelhed, usædvanlig åndenød eller skarp smerte.</p></div>' +
+    '<div class="card"><h2>Nulstil</h2><p class="dim">Sletter alt og starter forfra. Det kan ikke fortrydes.</p><button class="btn danger block" onclick="resetAll()">Slet alle data</button></div>';
+}
+function saveProfile() {
+  var age = L.num(val('m-age')), h = L.num(val('m-h')), goal = val('m-goal').trim() === '' ? null : L.num(val('m-goal'));
+  if (!age || age < 18 || age > 90 || !h || h < 120 || h > 230) { toast('Tjek alder (18+) og højde.'); return; }
+  S.profile.name = val('m-name').trim().slice(0, 40) || 'Lars'; S.profile.age = age; S.profile.heightCm = h; S.profile.goalKg = goal; S.profile.sendTo = val('m-to').trim().slice(0, 80);
+  save(); render(); toast('Gemt.');
+}
+function exportBackup() {
+  try {
+    var blob = new Blob([JSON.stringify(S)], { type: 'application/json' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'lars-backup-' + today() + '.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  } catch (e) { toast('Kunne ikke lave filen.'); }
+}
+function importBackup(inp) {
+  var f = inp && inp.files && inp.files[0]; if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function () {
+    var n = null; try { n = L.normalize(JSON.parse(String(rd.result))); } catch (e) { n = null; }
+    if (!n) { toast('Filen er ikke en gyldig sikkerhedskopi.'); return; }
+    if (!confirm('Erstat alle nuværende data med sikkerhedskopien?')) return;
+    S = n; W = null; save(); saveDraft(); render(); toast('Gendannet.');
+  };
+  rd.readAsText(f);
+}
+function resetAll() {
+  var a = prompt('Skriv SLET for at slette alle data.'); if (a !== 'SLET') return;
+  try { localStorage.removeItem(KEY); localStorage.removeItem(DKEY); } catch (e) {}
+  S = null; W = null; skipRest(); render();
+}
+
+load(); render();
+if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {} }
+document.addEventListener('visibilitychange', function () { if (!document.hidden && restTimer) tickRest(); });
+</script>
+</body>
+</html>
