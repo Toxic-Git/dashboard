@@ -157,21 +157,15 @@ function renderOnboarding() {
     '<label>Vægt i dag (kg)</label><input id="ob-kg" type="text" inputmode="decimal" placeholder="fx 105,5">' +
     '<label>Målvægt (kg, valgfri)</label><input id="ob-goal" type="text" inputmode="decimal">' +
     '<label>Cirka hvor mange skridt går du på en normal dag? (valgfri, kig i telefonens sundhedsapp)</label><input id="ob-steps" type="number" inputmode="numeric" placeholder="fx 5000">' +
-    '<label>Har du hjertesygdom, forhøjet blodtryk, diabetes, alvorlige led- eller rygproblemer, eller tager du medicin, der påvirker puls eller blodtryk?</label>' +
-    '<select id="ob-q" onchange="obToggle()"><option value="">Vælg…</option><option value="nej">Nej</option><option value="ja">Ja</option></select>' +
-    '<div id="ob-doc" class="hidden"><div class="note warn">Så skal du tale med din læge, før du starter. Programmet her er almen vejledning og erstatter ikke lægelig rådgivning.</div><label><input type="checkbox" id="ob-ok"> Min læge har sagt, at det er i orden at træne</label></div>' +
     '<p class="dim" style="margin-top:12px">Stop og søg læge, hvis du får brystsmerter, svimmelhed eller usædvanlig åndenød under træning.</p>' +
     '<button class="btn block" onclick="finishOnboarding()">Start programmet</button></div>';
 }
-function obToggle() { var d = $('ob-doc'); if (d) d.classList.toggle('hidden', val('ob-q') !== 'ja'); }
 function finishOnboarding() {
   var age = L.num(val('ob-age')), h = L.num(val('ob-h')), kg = L.num(val('ob-kg'));
   if (!age || age < 18 || age > 90) { toast('Programmet er til voksne (18+). Skriv din alder.'); return; }
   if (!h || h < 120 || h > 230) { toast('Skriv din højde i cm.'); return; }
   if (!kg || kg < 40 || kg > 300) { toast('Skriv din vægt i kg.'); return; }
   var goal = L.num(val('ob-goal')); if (goal !== null && (goal < 40 || goal >= kg)) { toast('Målvægten skal være lavere end din vægt i dag.'); return; }
-  var q = val('ob-q'); if (!q) { toast('Svar på spørgsmålet om helbred.'); return; }
-  if (q === 'ja' && !($('ob-ok') && $('ob-ok').checked)) { toast('Tal med din læge først, og sæt flueben, når du har fået grønt lys.'); return; }
   S = L.emptyState(today(), { name: val('ob-name').trim() || 'Lars', age: age, heightCm: h, startKg: kg, goalKg: goal, baseSteps: L.num(val('ob-steps')) });
   save(); tab = 'today'; render();
   var bmi = kg / Math.pow(h / 100, 2);
